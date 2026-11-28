@@ -316,6 +316,15 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   lr = await labRows();
   check('Labs: misread values in a blurred photo are left unticked with a reason', lr.urea && !lr.urea.on && /unusual value/.test(lr.urea.warn) && lr.WCC && lr.WCC.on, JSON.stringify(lr.urea));
   await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
+  // Lab-system tables are often read column by column; phone layouts put the result beside or under the name.
+  const tableWant = { Hb: ['10.9', 'Low'], platelets: ['412', 'High'], Na: ['128', 'Low'], K: ['5.9', 'High'], creatinine: ['186', 'High'], CRP: ['96', 'High'], albumin: ['31', 'Low'] };
+  for (const [f, label] of [['lab-table-fictional.png', 'a results table'], ['lab-phone-fictional.png', 'phone result cards']]) {
+    await readLabs(f); lr = await labRows();
+    const ranges = await g.$$eval('.labs-review .photo-row .labs-range', rs => rs.map(r => r.textContent));
+    const bad = Object.entries(tableWant).filter(([n, [v, fl]]) => !lr[n] || lr[n].v !== v || lr[n].flag !== fl).map(([n]) => n + '=' + JSON.stringify(lr[n]));
+    check('Labs: reads ' + label + ' with the local ranges (' + Object.keys(lr).length + ' results)', Object.keys(lr).length >= 12 && bad.length === 0 && ranges.filter(r => /report/.test(r)).length >= 11 && ranges.some(r => /3\.5–5\.1/.test(r)), bad.join(' | ') + ' ' + ranges.join(', '));
+    await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
+  }
   await g.fill('#labs-text', 'pH 7.28  pCO2 7.9 kPa  HCO3 27  Glucose 6.2'); await g.click('#labs-textbtn'); await g.click('#labs-add'); await g.waitForTimeout(500);
   check('Labs: pasted text is read too', /Gas: lactate 2\.8 mmol\/L \(high\), pH 7\.28 \(low\), pCO₂ 7\.9 kPa \(high\), HCO₃ 27 mmol\/L\./.test(await g.inputValue('#output')));
   const shot = fs.readFileSync(fx('lab-report-fictional.png')).toString('base64');

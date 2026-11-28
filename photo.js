@@ -130,6 +130,24 @@
     return c;
   }
 
+  let lastRows = '';
+  function rowsOf(ws) {
+    ws = (ws || []).filter(w => w.bbox && w.text && w.text.trim());
+    if (!ws.length) return '';
+    const hs = ws.map(w => w.bbox.y1 - w.bbox.y0).sort((x, y) => x - y), h = hs[Math.floor(hs.length / 2)] || 10;
+    const mid = w => (w.bbox.y0 + w.bbox.y1) / 2;
+    const rows = [];
+    ws.slice().sort((x, y) => mid(x) - mid(y)).forEach(w => {
+      const r = rows.find(r => Math.abs(r.y - mid(w)) < h * 0.6);
+      if (r) { r.ws.push(w); r.y = (r.y * (r.ws.length - 1) + mid(w)) / r.ws.length; } else rows.push({ y: mid(w), ws: [w] });
+    });
+    return rows.sort((x, y) => x.y - y.y).map(r => {
+      const s = r.ws.sort((x, y) => x.bbox.x0 - y.bbox.x0); let out = '';
+      s.forEach((w, i) => { out += (i ? (w.bbox.x0 - s[i - 1].bbox.x1 > h * 1.5 ? '   ' : ' ') : '') + w.text.trim(); });
+      return out;
+    }).join('\n');
+  }
+
   async function recognise(blob, progress) {
     const T = await loadTesseract();
     const base = new URL('vendor/tesseract/', location.href).href;
@@ -149,6 +167,9 @@
       const unsure = new Set();
       [a, b].forEach(d => words(d).forEach(w => { if (/\d/.test(w.text) && w.confidence < 80) (w.text.match(/\d+(?:[.,]\d+)?/g) || []).forEach(n => unsure.add(String(Number(n.replace(',', '.'))))); }));
       lastUnsure = unsure;
+      // Tables are often read column by column (all names, then all values). Rebuild the rows from where each word
+      // sits on the image so a name, its result, unit and range end up on one line again.
+      lastRows = rowsOf(words(a)) + '\n' + rowsOf(words(b));
       return b.text + '\n' + a.text;
     } finally { await worker.terminate(); }
   }
@@ -312,5 +333,5 @@
   if (pbtn && pzone) pasteSupport(pbtn, pzone, $('photo-done'), blob => { pzone.hidden = true; run(blob); });
 
   window.edPhoto = { parse, run };
-  window.edOCR = { recognise, pasteSupport, unsure: () => lastUnsure };
+  window.edOCR = { recognise, pasteSupport, unsure: () => lastUnsure, rows: () => lastRows };
 })();

@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 62 · 28 November 2026
+- Lab screenshots from results systems are now read properly:
+  - Tables were often read column by column (all test names, then all results), so nothing paired up and no results were recognised. Rows are now rebuilt from where each word sits on the image.
+  - Phone layouts with the result beside or under the test name, and "Ref 3.5 - 5.1" lines under a result, are read.
+  - Ranges labelled "Ref", "Reference range", "Normal range" or "Range" are used as the local range.
+  - If one reading pass misreads a range, the other pass's range for the same value is used.
+  - Only the bound that lost its decimal point is corrected ("3.5-51" becomes 3.5–5.1, not 0.35–5.1).
+- Tests: 108 checks, including a fictional results table and phone result cards.
+
 ## Version 61 · 27 November 2026
 - HPC reads more smoothly whatever is answered Y, N or N/A:
   - N answers become plain negatives ("No VTE risk factors", "Does not smoke or vape", "No anticoagulants, antiplatelets or NSAIDs") instead of "X: none"; qualifiers such as "if volunteered" or "and findings" are dropped.

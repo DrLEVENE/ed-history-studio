@@ -87,9 +87,22 @@
 
   function parse(raw) {
     const out = {}, lines = clean(raw).split('\n');
+    // A name alone on its line (phone layouts, wrapped tables) takes its result from the next line or two,
+    // as long as that line does not start with another test name or a reference range.
+    const bare = l => { const t = l.trim(); return t && !/\d/.test(t) && A.some(a => (Array.isArray(a.rx) ? a.rx : [a.rx]).some(rx => rx.test(t))); };
+    const nameOf = l => A.some(a => (Array.isArray(a.rx) ? a.rx : [a.rx]).some(rx => { const m = l.match(rx); return m && m.index < 3; }));
+    for (let i = 0; i < lines.length; i++) if (bare(lines[i])) {
+      const nx = lines.slice(i + 1, i + 3).filter(l => l.trim() && !nameOf(l.trim()));
+      const val = nx.find(l => /^\s*[<>≤≥]?\s?-?\d/.test(l)), ref = nx.find(l => /^\s*(?:ref|range|normal)/i.test(l));
+      if (val) lines[i] = lines[i] + ' ' + val.trim() + (ref ? ' ' + ref.trim() : '');
+    }
+    // "Ref 3.5 - 5.1 mmol/L" printed on the line under a result belongs to it.
+    for (let i = 0; i + 1 < lines.length; i++) if (/^\s*(?:ref(?:erence)?|range|normal)\b/i.test(lines[i + 1]) && nameOf(lines[i].trim()) && !/^\s*(?:ref|range|normal)/i.test(lines[i])) lines[i] += ' ' + lines[i + 1].trim();
     for (let line of lines) {
       for (const a of A) {
-        if (out[a.k]) continue;
+        // A result already found keeps its value; a later reading of the same value may still supply the report's range.
+        const prev = out[a.k];
+        if (prev && prev.rangeFrom === 'report') continue;
         const m = (Array.isArray(a.rx) ? a.rx : [a.rx]).map(rx => line.match(rx)).filter(Boolean).sort((x, y) => x.index - y.index)[0];
         if (!m) continue;
         const rest = line.slice(m.index + m[0].length);
@@ -102,7 +115,7 @@
         const unit = unitFor(a, value, after.trim());
         // The laboratory's range: "13.0 - 17.0", "(3.5-5.3)", "<14" or "< 5" after the value.
         let range = null, rangeFrom = '';
-        const near = after.slice(0, 28).split(/\s(?=[A-Za-z]{2,}(?![\w/]*\/))(?!mmol|umol|µmol|mg|g\/|U\/|IU|ng|pg|fL|kPa|mmHg|mm\/|s\b|L\/|x10|×10|10\^|FEU|DDU)/)[0];
+        const near = after.replace(/\b(?:ref(?:erence)?\.?(?:\s*(?:range|interval|int\.?))?|normal(?:\s*range)?|range|N\.?R\.?)\s*[:=]?\s*/gi, ' ').replace(/\s+/g, ' ').slice(0, 40).split(/\s(?=[A-Za-z]{2,}(?![\w/]*\/))(?!mmol|umol|µmol|mg|g\/|U\/|IU|ng|pg|fL|kPa|mmHg|mm\/|s\b|L\/|x10|×10|10\^|FEU|DDU)/)[0];
         const rr = near.match(/\(?\s*(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)\s*\)?/);
         const ru = near.match(/(?:^|\s|\()(?:<|≤|up\s*to)\s*(\d+(?:\.\d+)?)/i);
         if (rr && Number(rr[1]) < Number(rr[2])) { range = [Number(rr[1]), Number(rr[2])]; rangeFrom = 'report'; }
@@ -111,11 +124,14 @@
         // A range with its decimal points lost by the reader ("20-75" for "2.0-7.5") is ten times the typical one.
         let repaired = false;
         if (range && rangeFrom === 'report' && unit.range && range[0] != null) {
-          const mid = (range[0] + range[1]) / 2, tmid = (unit.range[0] + unit.range[1]) / 2;
-          if (tmid > 0 && mid / tmid > 6 && mid / tmid < 16) { range = range.map(x => x / 10); repaired = true; }
+          // Each bound is checked on its own: "35-51" for "3.5-5.1", or "3.5-51" for "3.5-5.1".
+          const fix = range.map((x, i) => { const t = unit.range[i]; return t > 0 && x / t > 6 && x / t < 16 ? x / 10 : x; });
+          if (fix.some((x, i) => x !== range[i]) && fix[0] < fix[1]) { range = fix; repaired = true; }
         }
         const tail = after.match(/(?:^|\s)(HH|LL|H|L|\*|high|low|critical)\s*$/i);
         const flagText = (v[2] || (tail ? tail[1] : '')).toUpperCase();
+        if (prev && (value !== prev.value || rangeFrom !== 'report')) { line = line.slice(0, m.index) + ' ' + after; continue; }
+        if (prev) { Object.assign(prev, { range, rangeFrom, repaired }); line = line.slice(0, m.index) + ' ' + after; continue; }
         out[a.k] = { k: a.k, value, cmp, unit: unit.label, toSI: unit.toSI, range, rangeFrom, reportFlag: flagText.startsWith('H') ? 'high' : flagText.startsWith('L') ? 'low' : flagText === '*' || flagText === 'CRITICAL' ? 'flagged' : '', repaired };
         line = line.slice(0, m.index) + ' ' + after;   // the rest of the line can hold the next result
       }
@@ -376,7 +392,9 @@
     let text = '';
     try { text = await window.edOCR.recognise(blob, t => { status.textContent = t; }); }
     catch (e) { status.textContent = (e && e.message) || 'The image could not be read.'; body.append(btn('Close', closePanel, 'secondary')); return; }
-    review(parse(text), text, body, status, window.edOCR.unsure ? window.edOCR.unsure() : null);
+    // Rows rebuilt from word positions come first, so a table read column by column still pairs names with results.
+    const rows = window.edOCR.rows ? window.edOCR.rows() : '';
+    review(parse(rows + '\n' + text), rows || text, body, status, window.edOCR.unsure ? window.edOCR.unsure() : null);
   }
   function fromText(text) {
     closePanel(); msg.textContent = '';
