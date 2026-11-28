@@ -314,7 +314,8 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('Labs: urea from the report answers CURB-65', await g.evaluate(() => window.edScores.evaluate('curb65') && window.edScores.state.curb65.values.u === 2));
   await readLabs('lab-photo-fictional.jpg');
   lr = await labRows();
-  check('Labs: misread values in a blurred photo are left unticked with a reason', lr.urea && !lr.urea.on && /unusual value/.test(lr.urea.warn) && lr.WCC && lr.WCC.on, JSON.stringify(lr.urea));
+  const wrongTicked = Object.entries(lr).filter(([n, r]) => r.on && want[n] && r.v !== want[n][0]).map(([n, r]) => n + '=' + r.v);
+  check('Labs: a blurred photo never leaves a misread value ticked; doubtful ones carry a reason', wrongTicked.length === 0 && Object.values(lr).every(r => r.on || r.warn) && lr.WCC && lr.WCC.on, wrongTicked.join(' ') + ' ' + JSON.stringify(lr));
   await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
   // Lab-system tables are often read column by column; phone layouts put the result beside or under the name.
   const tableWant = { Hb: ['10.9', 'Low'], platelets: ['412', 'High'], Na: ['128', 'Low'], K: ['5.9', 'High'], creatinine: ['186', 'High'], CRP: ['96', 'High'], albumin: ['31', 'Low'] };
@@ -325,6 +326,17 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Labs: reads ' + label + ' with the local ranges (' + Object.keys(lr).length + ' results)', Object.keys(lr).length >= 12 && bad.length === 0 && ranges.filter(r => /report/.test(r)).length >= 11 && ranges.some(r => /3\.5–5\.1/.test(r)), bad.join(' | ') + ' ' + ranges.join(', '));
     await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
   }
+  // May Pen Hospital layout (fictional values): Test | Result | Range | * | Unit, with the hospital's test names.
+  await readLabs('lab-maypen-fictional.png'); lr = await labRows();
+  const mp = { Na: '128', K: '5.8', 'HCO₃': '16.2', urea: '12.4', creatinine: '188', calcium: '2.3', albumin: '33', bilirubin: '9.8', ALP: '96', ALT: '31', AST: '27', CK: '180', magnesium: '0.81', glucose: '11.6', Hb: '10.2', WCC: '13.4', MCV: '84.2' };
+  const mpBad = Object.entries(mp).filter(([n, v]) => !lr[n] || lr[n].v !== v).map(([n]) => n + '=' + JSON.stringify(lr[n]));
+  const mpRanges = await g.$$eval('.labs-review .photo-row', rs => rs.filter(r => /\(report\)/.test(r.querySelector('.labs-range').textContent)).length);
+  check('Labs: reads the May Pen Hospital report layout, names and ranges (' + Object.keys(lr).length + ' results)', mpBad.length === 0 && Object.keys(lr).length >= 25 && mpRanges >= 25 && lr.ALP.flag === 'High' && lr.K.flag === 'High', mpBad.join(' | ') + ' ranges ' + mpRanges);
+  await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
+  const mpText = await g.evaluate(() => window.edLabs.parse('Urea/Bun Liquid\t6.5\t3.5 - 7.1\t\tmmol / l\nCreatine Jaffe Gen2 Comp\t115\t44 - 132\t\tumol / l\nCreatine Kinase Liquid 2\t224\t45 - 235\t\tU / l\nALP Phos\t110\t35 - 92\t*\tU / l\nRandom Glucose\t39.9\t3.9 - 7.8\t*\tmmol / l'));
+  check('Labs: pasted May Pen text keeps urea, creatinine, CK, ALP and glucose apart', mpText.urea.value === 6.5 && !mpText.bun && mpText.creat.value === 115 && mpText.ck.value === 224 && mpText.alp.value === 110 && !mpText.phos && mpText.glu.value === 39.9 && mpText.glu.unit === 'mmol/L', JSON.stringify(Object.values(mpText).map(r => r.k + '=' + r.value + r.unit)));
+  const loc = await g.evaluate(() => { const r = window.edLabs.parse('Potassium 5.4'); return r.k.range.join('-') + ' ' + r.k.rangeFrom; });
+  check('Labs: May Pen Hospital ranges are used when the report shows none', loc === '3.5-5.5 local', loc);
   await g.fill('#labs-text', 'pH 7.28  pCO2 7.9 kPa  HCO3 27  Glucose 6.2'); await g.click('#labs-textbtn'); await g.click('#labs-add'); await g.waitForTimeout(500);
   check('Labs: pasted text is read too', /Gas: lactate 2\.8 mmol\/L \(high\), pH 7\.28 \(low\), pCO₂ 7\.9 kPa \(high\), HCO₃ 27 mmol\/L\./.test(await g.inputValue('#output')));
   const shot = fs.readFileSync(fx('lab-report-fictional.png')).toString('base64');

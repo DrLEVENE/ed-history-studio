@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 63 · 28 November 2026
+- May Pen Hospital lab:
+  - Its reference ranges are now the default when a report's own range is not read (chemistry, LFTs, CK, LDH, magnesium, glucose and the full blood count). A setting under Investigations switches to typical adult ranges; the choice is remembered on this device.
+  - Its report layout reads correctly: Test | Result | Reference range | * | Units, with units after the range.
+  - Its test names are recognised: "Urea/Bun" (urea, not BUN), "Creatine Jaffe" (creatinine), "Creatine Kinase Liquid 2" (CK), "Phosphorus", "ALP Phos" (not phosphate), "Alanine/Asparate Amino Trans." (ALT/AST), "Billiubin Total", "CO2 - Bicarbonate".
+- New results read: total protein, globulin, LDH, urate, MCH, MCHC, RBC.
+- Pasted text from the lab system (tab-separated columns) keeps its columns apart.
+- Photos of a monitor: low-contrast photos are enlarged and contrast-stretched before reading, sloped rows are straightened, and lost decimal points are caught ("26" for 2.6, "074" for 0.74, "147" when the same row's range also lost its decimals). Corrected or doubtful values, and values equal to a range limit, are left unticked with a reason.
+- Tests: 111 checks, including a fictional report in the May Pen layout.
+
 ## Version 62 · 28 November 2026
 - Lab screenshots from results systems are now read properly:
   - Tables were often read column by column (all test names, then all results), so nothing paired up and no results were recognised. Rows are now rebuilt from where each word sits on the image.

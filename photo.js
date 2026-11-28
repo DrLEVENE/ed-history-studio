@@ -116,6 +116,26 @@
   }
 
   // Greyscale and scale so small screenshots are large enough to read and big photos stay fast.
+  // Photos of a monitor: grey text on an uneven grey background. A contrast stretch (darkest 2% to black, lightest 2%
+  // to white) after enlarging reads these best in testing; crisp, high-contrast screenshots are left as they are.
+  function lowContrast(c) {
+    const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+    let m = 0, q = 0, n = 0; for (let i = 0; i < d.length; i += 16) { m += d[i]; q += d[i] * d[i]; n++; } m /= n;
+    return Math.sqrt(Math.max(0, q / n - m * m)) <= 70;
+  }
+  function forPhoto(src) {
+    const up = Math.min(1.6, 3200 / Math.max(src.width, src.height));
+    const c = document.createElement('canvas'); c.width = Math.round(src.width * up); c.height = Math.round(src.height * up);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+    const img = g.getImageData(0, 0, c.width, c.height), d = img.data, hist = new Uint32Array(256), n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) hist[d[i]]++;
+    let lo = 0, hi = 255, acc = 0; while (acc < n * 0.02 && lo < 255) acc += hist[lo++]; acc = 0; while (acc < n * 0.02 && hi > 0) acc += hist[hi--];
+    const k = 255 / Math.max(1, hi - lo);
+    for (let i = 0; i < d.length; i += 4) { const v = Math.max(0, Math.min(255, (d[i] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = v; }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
   async function prepare(blob) {
     const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
     const longest = Math.max(bmp.width, bmp.height);
@@ -131,11 +151,13 @@
   }
 
   let lastRows = '';
-  function rowsOf(ws) {
+  // slope: how far a text line drops per pixel across, for photos taken at an angle.
+  function rowsOf(ws, slope) {
     ws = (ws || []).filter(w => w.bbox && w.text && w.text.trim());
     if (!ws.length) return '';
+    slope = slope || 0;
     const hs = ws.map(w => w.bbox.y1 - w.bbox.y0).sort((x, y) => x - y), h = hs[Math.floor(hs.length / 2)] || 10;
-    const mid = w => (w.bbox.y0 + w.bbox.y1) / 2;
+    const mid = w => (w.bbox.y0 + w.bbox.y1) / 2 - slope * (w.bbox.x0 + w.bbox.x1) / 2;
     const rows = [];
     ws.slice().sort((x, y) => mid(x) - mid(y)).forEach(w => {
       const r = rows.find(r => Math.abs(r.y - mid(w)) < h * 0.6);
@@ -148,7 +170,16 @@
     }).join('\n');
   }
 
-  async function recognise(blob, progress) {
+  function slopeOf(d) {
+    const ls = (d.lines || (d.blocks || []).flatMap(bl => (bl.paragraphs || []).flatMap(pa => pa.lines || []))).map(l => l.baseline).filter(b => b && b.x1 - b.x0 > 150);
+    if (ls.length < 3) return 0;
+    const sl = ls.map(b => (b.y1 - b.y0) / (b.x1 - b.x0)).sort((x, y) => x - y), m = sl[Math.floor(sl.length / 2)];
+    return Math.abs(m) < 0.25 ? m : 0;
+  }
+
+  // opts.labs: also clean up photos of screens (labs only; the observations reader keeps its tuned path).
+  async function recognise(blob, progress, opts) {
+    opts = opts || {};
     const T = await loadTesseract();
     const base = new URL('vendor/tesseract/', location.href).href;
     const worker = await T.createWorker('eng', 1, {
@@ -158,10 +189,11 @@
     });
     try {
       const canvas = await prepare(blob);
+      const shot = opts.labs && lowContrast(canvas) ? forPhoto(canvas) : canvas, ca = shot, cb = shot;
       await worker.setParameters({ tessedit_pageseg_mode: '11', preserve_interword_spaces: '1' });
-      const a = (await worker.recognize(canvas)).data;
+      const a = (await worker.recognize(ca)).data;
       await worker.setParameters({ tessedit_pageseg_mode: '3' });
-      const b = (await worker.recognize(canvas)).data;
+      const b = (await worker.recognize(cb)).data;
       // Numbers the reader was not confident about, from either pass. Reviews leave these unticked.
       const words = d => d.words || (d.blocks || []).flatMap(bl => (bl.paragraphs || []).flatMap(pa => (pa.lines || []).flatMap(li => li.words || [])));
       const unsure = new Set();
@@ -169,7 +201,8 @@
       lastUnsure = unsure;
       // Tables are often read column by column (all names, then all values). Rebuild the rows from where each word
       // sits on the image so a name, its result, unit and range end up on one line again.
-      lastRows = rowsOf(words(a)) + '\n' + rowsOf(words(b));
+      const sl = slopeOf(b);
+      lastRows = rowsOf(words(a), sl) + '\n' + rowsOf(words(b), sl);
       return b.text + '\n' + a.text;
     } finally { await worker.terminate(); }
   }

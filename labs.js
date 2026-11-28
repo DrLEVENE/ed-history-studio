@@ -24,37 +24,44 @@
     ['lymph', 'lymphocytes', 'FBC', /\b(?:lymphocytes?|lymphs?)\b(?!\s*%)/i, [U('×10⁹/L', v => v < 100, 1, [1, 4]), U('/µL', v => v >= 100, 0.001, [1000, 4000])]],
     ['plt', 'platelets', 'FBC', /\b(?:platelets?|PLT|plt\s*count)\b/i, [U('×10⁹/L', v => v < 5000, 1, [150, 400]), U('/µL', v => v >= 5000, 0.001, [150000, 400000])]],
     ['mcv', 'MCV', 'FBC', /\bMCV\b/i, [U('fL', null, 1, [80, 100])]],
+    ['mch', 'MCH', 'FBC', /\bMCH\b(?!C)/i, [U('pg', null, 1, [27, 33])]],
+    ['mchc', 'MCHC', 'FBC', /\bMCHC\b/i, [U('g/dL', v => v < 100, 1, [32, 36]), U('g/L', v => v >= 100, 0.1, [320, 360])]],
+    ['rbc', 'RBC', 'FBC', /\bRBC\b/i, [U('×10¹²/L', null, 1, [4, 6])]],
     ['hct', 'haematocrit', 'FBC', [/\bha?ematocrit\b/i, /\b(?:HCT|Hct|PCV)\b/], [U('L/L', v => v <= 1, 1, [0.36, 0.5]), U('%', v => v > 1, 0.01, [36, 50])]],
-    ['na', 'Na', 'U&E', [/\bsodium\b/i, /\bNa\+?(?=[^A-Za-z]|$)/], [U('mmol/L', null, 1, [135, 145])]],
-    ['k', 'K', 'U&E', [/\bpotassium\b/i, /\bK\+?(?=[^A-Za-z]|$)/], [U('mmol/L', null, 1, [3.5, 5.3])]],
-    ['cl', 'Cl', 'U&E', [/\bchloride\b/i, /\bCl-?(?=[^A-Za-z]|$)/], [U('mmol/L', null, 1, [98, 107])]],
-    ['bun', 'BUN', 'U&E', /\bBUN\b/i, [U('mg/dL', null, 1 / 2.8, [7, 20])]],
-    ['urea', 'urea', 'U&E', /\burea\b(?!\s*nitrogen)/i, [U('mmol/L', v => v < 40, 1, [2.5, 7.8]), U('mg/dL', v => v >= 40, 1 / 6, [15, 47])]],
+    ['na', 'Na', 'U&E', [/\bsodium\b/i, /\bNa\+?(?=[^A-Za-z]|$)/, /^\s*odium\b/i], [U('mmol/L', null, 1, [135, 145])]],
+    ['k', 'K', 'U&E', [/\bpotassium\b/i, /\bK\+?(?=[^A-Za-z]|$)/, /^\s*o?tassium\b/i], [U('mmol/L', null, 1, [3.5, 5.3])]],
+    ['cl', 'Cl', 'U&E', [/\bchloride\b/i, /\bCl-?(?=[^A-Za-z]|$)/, /^\s*hloride\b/i], [U('mmol/L', null, 1, [98, 107])]],
+    ['bun', 'BUN', 'U&E', /(?<![A-Za-z]{3,5}\s*\/\s*)\bBUN\b/i, [U('mg/dL', null, 1 / 2.8, [7, 20])]],
+    ['urea', 'urea', 'U&E', [/\burea\b(?!\s*nitrogen)/i, /\bU[a-z]{2}a\s*\/\s*BUN\b/i], [U('mmol/L', v => v < 40, 1, [2.5, 7.8]), U('mg/dL', v => v >= 40, 1 / 6, [15, 47])]],
     ['egfr', 'eGFR', 'U&E', /\beGFR\b/i, [U('mL/min/1.73m²', null, 1, null)]],
-    ['creat', 'creatinine', 'U&E', [/\b(?:creatinine|creat)\b/i, /\bCr\b/], [U('µmol/L', v => v >= 20, 1, [45, 110]), U('mg/dL', v => v < 20, 88.4, [0.5, 1.25])]],
+    ['creat', 'creatinine', 'U&E', [/\bcreat(?:inine|ine)?\b(?!\s*(?:kinase|kin|phospho))/i, /\bCr\b/], [U('µmol/L', v => v >= 20, 1, [45, 110]), U('mg/dL', v => v < 20, 88.4, [0.5, 1.25])]],
     ['adjca', 'adjusted calcium', 'Bone', /\b(?:adjusted|corrected|adj\.?|corr\.?)\s*(?:calcium|Ca)\b/i, [U('mmol/L', v => v < 4, 1, [2.2, 2.6]), U('mg/dL', v => v >= 4, 0.25, [8.8, 10.4])]],
     ['ca', 'calcium', 'Bone', [/\bcalcium\b/i, /\bCa\+?\+?(?=[^A-Za-z]|$)/], [U('mmol/L', v => v < 4, 1, [2.2, 2.6]), U('mg/dL', v => v >= 4, 0.25, [8.8, 10.4])]],
     ['mg', 'magnesium', 'Bone', [/\bmagnesium\b/i, /\bMg\+?\+?(?=[^A-Za-z/]|$)/], [U('mmol/L', v => v < 1.6, 1, [0.7, 1]), U('mg/dL', v => v >= 1.6, 0.41, [1.7, 2.4])]],
-    ['phos', 'phosphate', 'Bone', /\b(?:phosphate|phos|PO4)\b/i, [U('mmol/L', v => v < 2.2, 1, [0.8, 1.5]), U('mg/dL', v => v >= 2.2, 0.32, [2.5, 4.5])]],
+    ['phos', 'phosphate', 'Bone', /(?<!(?:ALP|AL[EF]|alk\w*)\s*)\b(?:phosphate|phosphorus|phos|PO4)\b/i, [U('mmol/L', v => v < 2.2, 1, [0.8, 1.5]), U('mg/dL', v => v >= 2.2, 0.32, [2.5, 4.5])]],
     ['glu', 'glucose', 'Other', /\b(?:glucose|GLU|CBG|RBS|blood\s*sugar)\b/i, [U('mmol/L', v => v < 35, 1, [3.9, 7.8]), U('mg/dL', v => v >= 35, 1 / 18, [70, 140])]],
     ['crp', 'CRP', 'Inflammation', /\b(?:CRP|C[-\s]?reactive\s*protein)\b/i, [U('mg/L', null, 1, [0, 5])]],
     ['esr', 'ESR', 'Inflammation', /\bESR\b/i, [U('mm/h', null, 1, null)]],
-    ['lact', 'lactate', 'Gas', /\b(?:lactate|lactic\s*acid|lac)\b/i, [U('mmol/L', null, 1, [0.5, 2])]],
+    ['lact', 'lactate', 'Gas', /\b(?:lactate|lactic\s*acid|lac)\b(?!\s*dehydrogenase)/i, [U('mmol/L', null, 1, [0.5, 2])]],
     ['ph', 'pH', 'Gas', /\bpH\b/, [U('', null, 1, [7.35, 7.45])]],
     ['pco2', 'pCO₂', 'Gas', /\b(?:p[av]?\s?CO2|Pa\s?CO2|Pv\s?CO2|pCO₂)\b/i, [U('kPa', v => v < 20, 1, [4.7, 6]), U('mmHg', v => v >= 20, 0.133, [35, 45])]],
     ['po2', 'pO₂', 'Gas', /\b(?:p[av]?\s?O2|Pa\s?O2|Pv\s?O2|pO₂)\b/i, [U('kPa', v => v < 40, 1, null), U('mmHg', v => v >= 40, 0.133, null)]],
     ['hco3', 'HCO₃', 'Gas', [/\b(?:HCO3-?|bicarbonate|bicarb|TCO2|total\s*CO2)\b/i, /(?<![pP][aAvV]?\s?)\bCO2\b/], [U('mmol/L', null, 1, [22, 29])]],
     ['be', 'base excess', 'Gas', [/\bbase\s*excess\b/i, /\bBE(?:\s*\(?(?:ecf|b)\)?)?\b/], [U('mmol/L', null, 1, [-2, 2])]],
     ['ket', 'ketones', 'Other', /\b(?:ketones?|beta[-\s]?hydroxybutyrate|β[-\s]?hydroxybutyrate|BHB)\b/i, [U('mmol/L', null, 1, [0, 0.6])]],
-    ['bili', 'bilirubin', 'LFT', /\b(?:(?:total\s*)?bilirubin(?:\s*total)?|T\.?\s?bili|TBIL)\b(?!\s*(?:direct|conj|indirect))/i, [U('µmol/L', v => v >= 3, 1, [3, 21]), U('mg/dL', v => v < 3, 17.1, [0.2, 1.2])]],
-    ['alt', 'ALT', 'LFT', /\b(?:ALT|SGPT|alanine\s*(?:amino)?transferase)\b/i, [U('U/L', null, 1, [0, 40])]],
-    ['ast', 'AST', 'LFT', /\b(?:AST|SGOT|aspartate\s*(?:amino)?transferase)\b/i, [U('U/L', null, 1, [0, 40])]],
+    ['bili', 'bilirubin', 'LFT', /\b(?:(?:total\s*)?bi[a-z]{2,6}bin(?:\s*total)?|T\.?\s?bili|TBIL)\b(?!\s*(?:direct|conj|indirect))/i, [U('µmol/L', v => v >= 3, 1, [3, 21]), U('mg/dL', v => v < 3, 17.1, [0.2, 1.2])]],
+    ['alt', 'ALT', 'LFT', /\b(?:ALT|SGPT|alanine\s*(?:amino)?transferase)\b|\balanine\s*amino\b/i, [U('U/L', null, 1, [0, 40])]],
+    ['ast', 'AST', 'LFT', /\b(?:AST|SGOT|aspartate\s*(?:amino)?transferase)\b|\basp[a-z]{3,6}\s*amino\b/i, [U('U/L', null, 1, [0, 40])]],
     ['alp', 'ALP', 'LFT', /\b(?:ALP|alk(?:aline)?\s*phos(?:phatase)?)\b/i, [U('U/L', null, 1, [30, 130])]],
     ['ggt', 'GGT', 'LFT', /\b(?:GGT|gamma[-\s]?GT|γ[-\s]?GT)\b/i, [U('U/L', null, 1, [0, 60])]],
     ['alb', 'albumin', 'LFT', [/\balbumin\b/i, /\bALB\b/], [U('g/L', v => v >= 10, 1, [35, 50]), U('g/dL', v => v < 10, 10, [3.5, 5])]],
+    ['tp', 'total protein', 'LFT', /\btotal\s*protein\b/i, [U('g/L', v => v >= 15, 1, [60, 80]), U('g/dL', v => v < 15, 10, [6, 8])]],
+    ['glob', 'globulin', 'LFT', /\bglobulin\b/i, [U('g/L', null, 1, null)]],
+    ['ldh', 'LDH', 'Other', /\b(?:LDH|lactate\s*dehydrogenase)\b/i, [U('U/L', null, 1, null)]],
+    ['urate', 'urate', 'Other', /^(?!\s*calc).*?\b(?:uric\s*acid|urate)\b/i, [U('µmol/L', v => v >= 20, 1, [200, 430]), U('mmol/L', v => v < 20, 1000, [0.2, 0.43])]],
     ['amyl', 'amylase', 'Other', /\bamylase\b/i, [U('U/L', null, 1, [30, 110])]],
     ['lip', 'lipase', 'Other', /\blipase\b/i, [U('U/L', null, 1, null)]],
-    ['ck', 'CK', 'Other', /\b(?:CK|CPK|creatine\s*(?:phospho)?kinase)\b/i, [U('U/L', null, 1, null)]],
+    ['ck', 'CK', 'Other', /\b(?:CK|CPK|cre[a-z]{2,5}\s*(?:phospho)?kinase)\b/i, [U('U/L', null, 1, null)]],
     ['inr', 'INR', 'Coagulation', /\bINR\b/i, [U('', null, 1, [0.8, 1.2])]],
     ['pt', 'PT', 'Coagulation', [/\bprothrombin\s*time\b/i, /\bPT\b/], [U('s', null, 1, null)]],
     ['aptt', 'APTT', 'Coagulation', /\b(?:a?PTT|APTT|activated\s*partial\s*thromboplastin\s*time)\b/i, [U('s', null, 1, null)]],
@@ -66,13 +73,33 @@
   // Values outside these limits (in SI units) are almost certainly misread; they are left unticked.
   const PLAUSIBLE = { hb: [3, 25], wcc: [0.1, 300], neut: [0, 250], lymph: [0, 250], plt: [1, 2500], mcv: [50, 140], hct: [0.08, 0.8], na: [100, 185], k: [1.5, 9.5], cl: [60, 140],
     urea: [0.3, 70], bun: [1, 200], creat: [15, 3000], adjca: [1, 5], ca: [1, 5], mg: [0.1, 4], phos: [0.1, 6], glu: [0.5, 80], crp: [0, 700], lact: [0, 30], ph: [6.6, 7.9],
-    pco2: [1, 25], hco3: [2, 60], be: [-35, 35], ket: [0, 15], bili: [1, 1000], alt: [1, 20000], ast: [1, 20000], alp: [5, 5000], ggt: [1, 5000], alb: [5, 70], inr: [0.5, 15], egfr: [1, 200] };
+    pco2: [1, 25], hco3: [2, 60], be: [-35, 35], ket: [0, 15], bili: [1, 1000], alt: [1, 20000], ast: [1, 20000], alp: [5, 5000], ggt: [1, 5000], alb: [5, 70], inr: [0.5, 15], egfr: [1, 200], tp: [20, 150], mch: [10, 50], mchc: [20, 45], rbc: [0.5, 9], urate: [20, 2000] };
+  // Local laboratory ranges, used when the report's own range is not read. Values in the unit given.
+  const LOCAL = {
+    maypen: { name: 'May Pen Hospital lab', r: {
+      na: [135, 145, 'mmol/L'], k: [3.5, 5.5, 'mmol/L'], cl: [98, 107, 'mmol/L'], hco3: [22, 34, 'mmol/L'], urea: [3.5, 7.1, 'mmol/L'],
+      creat: [44, 132, 'µmol/L'], urate: [180, 420, 'µmol/L'], ca: [2.2, 2.7, 'mmol/L'], phos: [1.0, 1.4, 'mmol/L'], tp: [65, 82, 'g/L'],
+      alb: [35, 55, 'g/L'], bili: [0, 17.1, 'µmol/L'], ggt: [8, 63, 'U/L'], alp: [35, 92, 'U/L'], alt: [6, 37, 'U/L'], ast: [0, 30, 'U/L'],
+      ck: [45, 235, 'U/L'], ldh: [109, 193, 'U/L'], mg: [0.64, 1.06, 'mmol/L'], glu: [3.9, 7.8, 'mmol/L'],
+      hb: [11, 18, 'g/dL'], hct: [36, 54, '%'], mchc: [31, 37, 'g/dL'], rbc: [3.5, 6.5, '×10¹²/L'], mcv: [80, 95, 'fL'], mch: [26, 38, 'pg'],
+      wcc: [4, 10, '×10⁹/L'], plt: [150, 400, '×10⁹/L'] } }
+  };
+  let localKey = 'maypen';
+  try { const v = localStorage.getItem('ed-lab-ranges'); if (v === 'typical' || LOCAL[v]) localKey = v; } catch (e) { }
+  // The local range in the unit the result was read in.
+  function localRange(a, unit) {
+    const L = LOCAL[localKey], r = L && L.r[a.k]; if (!r) return null;
+    const ru = a.units.find(u => u.label === r[2]) || a.units[0];
+    const f = ru.toSI / unit.toSI, round = x => Math.round(x * f * 1000) / 1000;
+    return [round(r[0]), round(r[1])];
+  }
+  const own = r => r && (r.rangeFrom === 'report' || r.rangeFrom === 'local');
   const GROUPS = ['FBC', 'U&E', 'LFT', 'Bone', 'Inflammation', 'Cardiac', 'Coagulation', 'Gas', 'Other'];
   const NUM = '([<>≤≥]?\\s?-?\\d+(?:\\.\\d+)?)';
 
   // ---------- Parsing ----------
   function clean(text) {
-    return text.replace(/(\d)[oO](?=\d)/g, '$10').replace(/(\d),(\d)/g, '$1.$2').replace(/[ \t]+/g, ' ').replace(/[–—]/g, '-');
+    return text.replace(/(^|\s)0(\d{2,3})(?=\s|$)/gm, '$10.$2').replace(/(\d)[oO](?=\d)/g, '$10').replace(/(\d),(\d)/g, '$1.$2').replace(/\t+/g, '\u0001').replace(/[ ]{3,}/g, '\u0001').replace(/[ \t]+/g, ' ').replace(/\u0001/g, '   ').replace(/[–—]/g, '-');
   }
   function unitFor(a, value, after) {
     const t = after.toLowerCase().replace(/\s/g, '');
@@ -82,6 +109,13 @@
     if (/^mmol\/l/.test(t)) return a.units.find(u => u.label === 'mmol/L') || a.units[0];
     if (/^g\/l/.test(t)) return a.units.find(u => u.label === 'g/L') || a.units[0];
     if (/^g\/dl/.test(t)) return a.units.find(u => u.label === 'g/dL') || a.units[0];
+    // Some reports print the unit after the range (Result | Range | Flag | Unit): look further along the line.
+    const far = t.replace(/\/[1|i{!]/g, '/l').replace(/µ|μ|p(?=mol)/g, 'u').slice(0, 70);
+    const generic = [['mmol/l', 'mmol/L'], ['umol/l', 'µmol/L'], ['mg/dl', 'mg/dL'], ['g/dl', 'g/dL'], ['g/l', 'g/L'], ['mg/l', 'mg/L'], ['u/l', 'U/L']];
+    for (const [g, lab] of generic) {
+      const i = far.search(new RegExp('(^|[^a-z])' + g.replace('/', '\\/')));
+      if (i >= 0) { const u = a.units.find(x => x.label.replace('µ', 'u').toLowerCase() === g); if (u) return u; if (lab === a.units[0].label) return a.units[0]; break; }
+    }
     return a.units.find(u => u.test && u.test(value)) || a.units[0];
   }
 
@@ -102,11 +136,26 @@
       for (const a of A) {
         // A result already found keeps its value; a later reading of the same value may still supply the report's range.
         const prev = out[a.k];
-        if (prev && prev.rangeFrom === 'report') continue;
-        const m = (Array.isArray(a.rx) ? a.rx : [a.rx]).map(rx => line.match(rx)).filter(Boolean).sort((x, y) => x.index - y.index)[0];
-        if (!m) continue;
-        const rest = line.slice(m.index + m[0].length);
-        const v = rest.match(new RegExp('^[^\\d<>≤≥\\n-]{0,14}?' + NUM + '\\s*(\\*|H{1,2}(?![\\/\\w])|L{1,2}(?![\\/\\w])|high\\b|low\\b)?'));
+        if (prev && prev.rangeFrom === 'report' && !prev.decimal) continue;
+        // Every place the name appears is tried in turn ("CO2 - Bicarbonate Liquid": "CO2" gives no value, "Bicarbonate" does).
+        const ms = (Array.isArray(a.rx) ? a.rx : [a.rx]).map(rx => line.match(rx)).filter(Boolean).sort((x, y) => x.index - y.index);
+        let m = null, rest = '', v = null;
+        for (const mm of ms) {
+          let r = line.slice(mm.index + mm[0].length);
+          // Rebuilt table rows separate columns with wide gaps: words after the name ("Jaffe Gen2 Comp", "Liquid 2")
+          // are still the name, so the result is the first thing after the gap.
+          const gap = r.search(/\s{3,}/);
+          if (gap > 0 && /[A-Za-z]/.test(r.slice(0, gap)) && !/(^|\s)[<>≤≥]?\d+(?:\.\d+)?\s*$/.test(r.slice(0, gap))) r = r.slice(gap);
+          const vv = r.match(new RegExp('^[^\\d<>≤≥\\n-]{0,14}?' + NUM + '\\s*(\\*|H{1,2}(?![\\/\\w])|L{1,2}(?![\\/\\w])|high\\b|low\\b)?'));
+          // A digit that is part of the test's name ("Gen2", "Liquid 2") is skipped when a result follows it.
+          if (vv && (/[A-Za-z]$/.test(r.slice(0, vv.index + vv[0].indexOf(vv[1].trim()))) || (/^[1-9]$/.test(vv[1].trim()) && /^\s*\d{2,}/.test(r.slice(vv.index + vv[0].length - (vv[2] || '').length))))) {
+            const cut = vv.index + vv[0].indexOf(vv[1].trim()) + vv[1].trim().length; r = ' ' + r.slice(cut).replace(/^[A-Za-z]*/, '');
+            const v2 = r.match(new RegExp('^[^\\d<>≤≥\\n-]{0,14}?' + NUM + '\\s*(\\*|H{1,2}(?![\\/\\w])|L{1,2}(?![\\/\\w])|high\\b|low\\b)?'));
+            if (v2) { m = mm; rest = r; v = v2; break; }
+            continue;
+          }
+          if (vv) { m = mm; rest = r; v = vv; break; }
+        }
         if (!v) continue;
         const rawVal = v[1].replace(/\s/g, ''), cmp = rawVal.match(/^[<>≤≥]/) ? rawVal[0] : '', value = Number(rawVal.replace(/^[<>≤≥]/, ''));
         if (!Number.isFinite(value)) continue;
@@ -120,6 +169,7 @@
         const ru = near.match(/(?:^|\s|\()(?:<|≤|up\s*to)\s*(\d+(?:\.\d+)?)/i);
         if (rr && Number(rr[1]) < Number(rr[2])) { range = [Number(rr[1]), Number(rr[2])]; rangeFrom = 'report'; }
         else if (ru) { range = [null, Number(ru[1])]; rangeFrom = 'report'; }
+        else if (localRange(a, unit)) { range = localRange(a, unit); rangeFrom = 'local'; }
         else if (unit.range) { range = unit.range.slice(); rangeFrom = 'typical'; }
         // A range with its decimal points lost by the reader ("20-75" for "2.0-7.5") is ten times the typical one.
         let repaired = false;
@@ -128,14 +178,27 @@
           const fix = range.map((x, i) => { const t = unit.range[i]; return t > 0 && x / t > 6 && x / t < 16 ? x / 10 : x; });
           if (fix.some((x, i) => x !== range[i]) && fix[0] < fix[1]) { range = fix; repaired = true; }
         }
+        // A result whose decimal point was lost in the image ("26" for 2.6, "36" for 3.6): only when the value as read
+        // is impossible and a tenth of it is plausible. It is left unticked for checking.
+        let value2 = value, decimal = false;
+        const lim = PLAUSIBLE[a.k];
+        if (lim && !cmp && Number.isInteger(value) && (value * unit.toSI < lim[0] || value * unit.toSI > lim[1]) && value / 10 * unit.toSI >= lim[0] && value / 10 * unit.toSI <= lim[1]) { value2 = value / 10; decimal = true; }
+        // The same row's range lost its decimal points too ("147" with "00-171" for 14.7 with 0.0-17.1).
+        else if (repaired && !cmp && Number.isInteger(value) && value >= 10 && range[1] != null && value > range[1] * 2 && value / 10 <= range[1] * 1.5) { value2 = value / 10; decimal = true; }
         const tail = after.match(/(?:^|\s)(HH|LL|H|L|\*|high|low|critical)\s*$/i);
-        const flagText = (v[2] || (tail ? tail[1] : '')).toUpperCase();
-        if (prev && (value !== prev.value || rangeFrom !== 'report')) { line = line.slice(0, m.index) + ' ' + after; continue; }
+        const star = /(^|\s)\*(\s|$)/.test(after.slice(0, 50));
+        const flagText = (v[2] || (tail ? tail[1] : '') || (star ? '*' : '')).toUpperCase();
+        if (prev && prev.decimal && !decimal && value2 === prev.value) { Object.assign(prev, { decimal: false }); }
+        if (prev && (value2 !== prev.value || rangeFrom !== 'report')) { line = line.slice(0, m.index) + ' ' + after; continue; }
         if (prev) { Object.assign(prev, { range, rangeFrom, repaired }); line = line.slice(0, m.index) + ' ' + after; continue; }
-        out[a.k] = { k: a.k, value, cmp, unit: unit.label, toSI: unit.toSI, range, rangeFrom, reportFlag: flagText.startsWith('H') ? 'high' : flagText.startsWith('L') ? 'low' : flagText === '*' || flagText === 'CRITICAL' ? 'flagged' : '', repaired };
+        out[a.k] = { k: a.k, value: value2, decimal, cmp, unit: unit.label, toSI: unit.toSI, range, rangeFrom, reportFlag: flagText.startsWith('H') ? 'high' : flagText.startsWith('L') ? 'low' : flagText === '*' || flagText === 'CRITICAL' ? 'flagged' : '', repaired };
         line = line.slice(0, m.index) + ' ' + after;   // the rest of the line can hold the next result
       }
     }
+    // Reports that mark abnormal results with "*" let each reading be checked against the laboratory's own flag.
+    Object.defineProperty(out, 'stars', { value: lines.filter(l => /\d\s+\*(\s|$)/.test(l)).length >= 2 });
+    // A value equal to its own range limit is often the range read in place of the result.
+    Object.values(out).forEach(r => { if (r.range && (r.value === r.range[0] || r.value === r.range[1]) && own(r)) r.edge = true; });
     return out;
   }
 
@@ -144,13 +207,13 @@
       const [lo, hi] = r.range;
       if (lo != null && r.value < lo && r.cmp !== '>') return 'low';
       if (hi != null && r.value > hi && r.cmp !== '<') return 'high';
-      if (r.rangeFrom === 'report') return '';
+      if (own(r)) return '';
     }
     return r.reportFlag || '';
   }
   const fmt = n => String(Math.round(n * 1000) / 1000);
   const show = r => r.cmp + fmt(r.value) + (r.unit ? ' ' + r.unit : '');
-  const rangeText = r => !r.range ? 'no range: compare with your laboratory' : (r.range[0] == null ? '<' + r.range[1] : r.range[0] + '–' + r.range[1]) + (r.rangeFrom === 'report' ? ' (report)' : ' (typical adult)');
+  const rangeText = r => !r.range ? 'no range: compare with your laboratory' : (r.range[0] == null ? '<' + r.range[1] : r.range[0] + '–' + r.range[1]) + (r.rangeFrom === 'report' ? ' (report)' : r.rangeFrom === 'local' ? ' (' + (LOCAL[localKey] ? LOCAL[localKey].name : 'local lab') + ')' : ' (typical adult)');
 
   // ---------- Results kept for this encounter ----------
   const kept = {};   // k -> result
@@ -172,7 +235,7 @@
   function get(k) {
     const r = kept[k];
     if (!r) { if (k === 'urea' && kept.bun) return { si: kept.bun.value / 2.8, value: kept.bun.value, unit: 'mg/dL BUN' }; return null; }
-    return { si: r.value * r.toSI, value: r.value, unit: r.unit, cmp: r.cmp, uln: r.rangeFrom === 'report' && r.range ? r.range[1] : null };
+    return { si: r.value * r.toSI, value: r.value, unit: r.unit, cmp: r.cmp, uln: own(r) && r.range ? r.range[1] : null };
   }
 
   // ---------- Interpretation ----------
@@ -245,7 +308,7 @@
     }
     // Liver
     const alt = v('alt'), ast = v('ast'), alp = v('alp'), ggt = v('ggt');
-    const up = (kk, typ) => { const r = kept[kk]; return r && r.rangeFrom === 'report' && r.range && r.range[1] != null ? r.range[1] * r.toSI : typ; };
+    const up = (kk, typ) => { const r = kept[kk]; return r && own(r) && r.range && r.range[1] != null ? r.range[1] * r.toSI : typ; };
     const hiK = kk => kept[kk] && flagOf(kept[kk]) === 'high';
     if (alt != null && alp != null && (hiK('alt') || hiK('alp'))) { const R = (alt / up('alt', 40)) / (alp / up('alp', 130)); c.push('R ratio ' + r1(R) + ' ((ALT ÷ its upper limit) ÷ (ALP ÷ its upper limit)): ' + (R >= 5 ? 'hepatocellular' : R <= 2 ? 'cholestatic' : 'mixed') + ' pattern.'); }
     if (ast != null && alt != null && (hiK('ast') || hiK('alt'))) { const q = ast / alt; c.push('AST:ALT ratio ' + r1(q) + (q > 2 ? ' (over 2: often seen in alcohol-related liver disease)' : q < 1 ? ' (under 1: more typical of viral or fatty liver disease)' : '') + '.'); }
@@ -261,11 +324,11 @@
     const sex = $('sex') ? $('sex').value : '';
     const v = k => { const r = get(k); return r ? r.si : null; };
     const val = k => kept[k] ? BY[k].name + ' ' + show(kept[k]) : (k === 'urea' && kept.bun ? 'BUN ' + show(kept.bun) : '');
-    const upper = (k, typical) => { const r = kept[k]; return r && r.rangeFrom === 'report' && r.range && r.range[1] != null ? r.range[1] * r.toSI : typical; };
-    const lower = (k, typical) => { const r = kept[k]; return r && r.rangeFrom === 'report' && r.range && r.range[0] != null ? r.range[0] * r.toSI : typical; };
+    const upper = (k, typical) => { const r = kept[k]; return r && own(r) && r.range && r.range[1] != null ? r.range[1] * r.toSI : typical; };
+    const lower = (k, typical) => { const r = kept[k]; return r && own(r) && r.range && r.range[0] != null ? r.range[0] * r.toSI : typical; };
     // Abnormal means outside the laboratory's own range from the report (typical adult range only when none was printed).
     const F = k => kept[k] ? flagOf(kept[k]) : '', HI = k => F(k) === 'high', LO = k => F(k) === 'low';
-    const fromReport = k => kept[k] && kept[k].rangeFrom === 'report';
+    const fromReport = k => own(kept[k]);
     const o = [];
     // Full blood count
     const hb = v('hb');
@@ -390,7 +453,7 @@
     const status = document.createElement('p'); status.className = 'hint'; status.id = 'labs-status'; status.setAttribute('role', 'status'); status.textContent = 'Preparing the text reader on this device…';
     body.append(status); wrap.append(a, body); panel.append(wrap);
     let text = '';
-    try { text = await window.edOCR.recognise(blob, t => { status.textContent = t; }); }
+    try { text = await window.edOCR.recognise(blob, t => { status.textContent = t; }, { labs: true }); }
     catch (e) { status.textContent = (e && e.message) || 'The image could not be read.'; body.append(btn('Close', closePanel, 'secondary')); return; }
     // Rows rebuilt from word positions come first, so a table read column by column still pairs names with results.
     const rows = window.edOCR.rows ? window.edOCR.rows() : '';
@@ -406,6 +469,7 @@
   function btn(text, fn, cls, id) { const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls; if (id) b.id = id; b.textContent = text; b.onclick = fn; return b; }
 
   function review(found, text, body, status, unsure) {
+    const img = !!unsure;   // image-only checks: pasted or typed text is exact
     unsure = unsure || new Set();
     const keys = A.map(a => a.k).filter(k => found[k]);
     status.textContent = keys.length ? 'Check each result against the report. Only ticked results go into the note; anything unclear is left unticked.' : 'No results were recognised. Try a sharper, straight-on image, or paste the results as text.';
@@ -426,6 +490,10 @@
         if (lim && (si < lim[0] || si > lim[1])) w.push('unusual value: check it against the report');
         if (r.reportFlag && (r.reportFlag === 'high' || r.reportFlag === 'low') && f && f !== r.reportFlag) w.push('the report flags it ' + r.reportFlag + ': check the value and range');
         if (r.reportFlag && (r.reportFlag === 'high' || r.reportFlag === 'low') && !f && r.range) w.push('the report flags it ' + r.reportFlag + ' but it is inside the range read: check');
+        if (img && found.stars && val === r.value && f && f !== 'flagged' && !r.reportFlag) w.push('outside the range but not flagged on the report: check the value');
+        if (img && found.stars && val === r.value && !f && r.reportFlag === 'flagged' && r.range && !(r.value === r.range[0] || r.value === r.range[1])) w.push('flagged on the report but inside the range read: check');
+        if (img && r.edge && val === r.value) w.push('same as a range limit: check it is the result');
+        if (r.decimal && val === r.value) w.push('decimal point missing in the image? read as ' + fmt(r.value * 10) + ', shown as ' + fmt(r.value) + ': check');
         if (r.repaired) w.push('range read without decimal points; corrected to ' + r.range.join('–'));
         if (unsure.has(String(r.value)) && val === r.value) w.push('unclear in the image: check it, then tick');
         warn.textContent = w.join('; '); return w.length && !(w.length === 1 && r.repaired);
@@ -481,8 +549,23 @@
     const cs = calculations();
     if (cs.length) { const h2 = document.createElement('span'); h2.className = 'lbl'; h2.textContent = 'Calculations'; const ul3 = document.createElement('ul'); ul3.className = 'labs-interp-list'; ul3.id = 'labs-calc-list'; cs.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul3.append(li); }); box.append(h2, ul3); }
     box.append(l);
-    const src = document.createElement('p'); src.className = 'hint'; src.textContent = 'Worked out on this device. Abnormal means outside your laboratory\'s range read from the report (a typical adult range only where the report shows none). Severity grades and criteria: WHO, KDIGO, JBDS, revised Atlanta. It describes abnormalities; it does not recommend treatment.';
+    const src = document.createElement('p'); src.className = 'hint'; src.textContent = 'Worked out on this device. Abnormal means outside your laboratory\'s range read from the report; where the report shows none, the ' + (LOCAL[localKey] ? LOCAL[localKey].name + ' range' : 'typical adult range') + ' is used. Severity grades and criteria: WHO, KDIGO, JBDS, revised Atlanta. It describes abnormalities; it does not recommend treatment.';
     box.append(src); list.append(box);
+  }
+
+  // Which ranges to use when a report's own range is not read.
+  {
+    const lab = document.createElement('label'); lab.className = 'labs-local';
+    lab.append('Ranges when the report\'s range is not read');
+    const sel = document.createElement('select'); sel.id = 'labs-local';
+    [...Object.entries(LOCAL).map(([k, L]) => [k, L.name]), ['typical', 'Typical adult ranges']].forEach(([k, n]) => { const o = document.createElement('option'); o.value = k; o.textContent = n; sel.append(o); });
+    sel.value = localKey;
+    sel.onchange = () => { localKey = sel.value; try { localStorage.setItem('ed-lab-ranges', localKey); } catch (e) { }
+      // Results already kept switch to the chosen ranges unless their range came from the report.
+      Object.values(kept).forEach(r => { if (r.rangeFrom === 'report') return; const a = BY[r.k], u = a.units.find(x => x.label === r.unit) || a.units[0], lr = localRange(a, u);
+        if (lr) { r.range = lr; r.rangeFrom = 'local'; } else if (u.range) { r.range = u.range.slice(); r.rangeFrom = 'typical'; } else { r.range = null; r.rangeFrom = ''; } });
+      changed(); };
+    lab.append(sel); $('labs-msg').before(lab);
   }
 
   $('labs-btn').onclick = () => { msg.textContent = ''; file.click(); };
