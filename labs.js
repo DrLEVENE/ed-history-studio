@@ -575,6 +575,8 @@
 
   window.edLabLines = lines;
   window.edLabs = { parse, get, kept, flagOf, fromText, interpret, calculations };
+  window.edLabs.dump = () => JSON.stringify({ k: kept, i: interpOn });
+  window.edLabs.load = j => { const d = JSON.parse(j); for (const k in kept) delete kept[k]; Object.assign(kept, d.k || {}); interpOn = d.i !== false; renderKept(); };
   // Sex affects anaemia thresholds: refresh the list when it changes.
   document.addEventListener('click', e => { if (Object.keys(kept).length && e.target.closest && e.target.closest('#intro')) setTimeout(renderKept, 0); });
   document.addEventListener('input', e => { if (Object.keys(kept).length && e.target && /^(age|ageunit)$|-v-/.test(e.target.id || '')) { clearTimeout(window.__labsT); window.__labsT = setTimeout(renderKept, 300); } });

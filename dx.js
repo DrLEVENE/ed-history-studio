@@ -544,6 +544,8 @@
   };
   window.edDxClear = () => { ticked.clear(); last = ''; render(); };
   window.edDx = { RULES, rank, test, page };
+  window.edDx.dump = () => JSON.stringify([...ticked]);
+  window.edDx.load = j => { ticked.clear(); JSON.parse(j).forEach(n => ticked.add(n)); render(); };
 
   let q = false;
   const later = () => { if (q) return; q = true; setTimeout(() => { q = false; render(); }, 120); };

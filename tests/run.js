@@ -517,6 +517,47 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   const note0 = await note();
   check('Fluency: no "X: none" stubs or "is/are …: none" left in the note', !/: none\b/i.test(note0), note0);
 
+  // 25. Link devices: two pages, a stand-in relay (BroadcastChannel) and a direct connection between them.
+  {
+    const http = require('http'), fs = require('fs'), root = path.resolve(__dirname, '..');
+    const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html';
+      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' }[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
+    await new Promise(r => srv.listen(0, r)); const base = 'http://localhost:' + srv.address().port + '/';
+    const ctx = await browser.newContext();
+    await ctx.addInitScript(`(() => { const of = window.fetch; window.__relay = 0;
+      window.fetch = (u, o) => { if (String(u).startsWith('https://ntfy.sh/')) { window.__relay++; new BroadcastChannel('r-' + String(u).slice(16).split('?')[0]).postMessage(JSON.stringify({ event: 'message', message: o.body })); return Promise.resolve(new Response('{}')); } return of(u, o); };
+      window.EventSource = class { constructor(u) { this.c = new BroadcastChannel('r-' + String(u).slice(16).replace('/sse', '')); this.c.onmessage = e => this.onmessage && this.onmessage({ data: e.data }); setTimeout(() => this.onopen && this.onopen(), 50); } close() { this.c.close(); } }; })();`);
+    const desk = await ctx.newPage(), ph = await ctx.newPage(), sErr = [];
+    [desk, ph].forEach(p => p.on('pageerror', e => sErr.push(e.message)));
+    await desk.goto(base); await desk.click('#sync-btn'); await desk.click('text=Show a code on this screen');
+    await desk.waitForSelector('.sync-qr svg', { timeout: 10000 });
+    const link = await desk.inputValue('#sync-url');
+    check('Link devices: a QR code and a link are shown; the key stays after "#" so it is never sent to a server', /#link=edhs-[\w-]{20,}\.[\w-]{40,}$/.test(link), link);
+    await ph.goto(base + link.slice(link.indexOf('#')));
+    await ph.selectOption('#condition', 'Chest pain'); await ph.fill('#age', '58'); await ph.fill('#pc0', 'chest pain');
+    await ph.locator('#intro button:visible', { hasText: /^Male$/ }).first().click();
+    let live = true; try { await desk.waitForFunction(() => document.getElementById('sync-btn').dataset.state === 'live', null, { timeout: 20000 }); } catch (e) { live = false; }
+    check('Link devices: the phone and desktop connect directly', live);
+    await desk.waitForFunction(() => document.getElementById('sex').value === 'Male', null, { timeout: 8000 }).catch(() => {});
+    const got = await desk.evaluate(() => [document.getElementById('condition').value, document.getElementById('age').value, document.getElementById('sex').value, document.getElementById('pc0').value].join('|'));
+    check('Link devices: what was entered on the phone appears on the desktop', got === 'Chest pain|58|Male|chest pain', got);
+    await desk.locator('#symptoms button[aria-label="Dyspnoea — present"]').click();
+    await desk.fill('#labs-text', 'Sodium 128 mmol/L (135-145)'); await desk.click('#labs-textbtn'); await desk.click('#labs-add');
+    await ph.waitForFunction(() => window.edLabs && window.edLabs.kept.na, null, { timeout: 8000 }).catch(() => {});
+    await ph.waitForTimeout(1200);
+    const pressed = await ph.locator('#symptoms button[aria-label="Dyspnoea — present"]').getAttribute('aria-pressed', { timeout: 5000 }).catch(e => 'missing: ' + e.message.slice(0, 80));
+    const [n1, n2] = [await desk.inputValue('#output'), await ph.inputValue('#output')];
+    check('Link devices: symptoms and labs entered on the desktop appear on the phone, and both notes match', pressed === 'true' && n1 === n2 && /dyspnoea/i.test(n2) && /Na 128/.test(n2), pressed + ' | ' + n2.slice(0, 200));
+    await ph.fill('#pc0', 'central chest pain');
+    const typed = await desk.waitForFunction(() => document.getElementById('pc0').value === 'central chest pain', null, { timeout: 5000 }).then(() => true, () => false);
+    const relay = (await desk.evaluate(() => window.__relay)) + (await ph.evaluate(() => window.__relay));
+    check('Link devices: typing carries over live; the relay is used only to connect (' + relay + ' messages)', typed && relay <= 8, 'relay ' + relay);
+    await ph.click('#sync-btn'); await ph.click('text=Unlink this device');
+    check('Link devices: unlinking stops it on that device', (await ph.$eval('#sync-btn', e => e.dataset.state)) === 'off' && !(await ph.evaluate(() => localStorage.getItem('ed-link'))));
+    check('Link devices: no script errors', sErr.length === 0, sErr.join(' | '));
+    await ctx.close(); srv.close();
+  }
+
   check('No script errors', errors.length === 0, errors.join(' | '));
   await browser.close();
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 65 · 28 November 2026
+- Link devices (test version): take the history on the phone and carry on at the desktop, live.
+  - On the desktop, Link devices ▸ Show a code on this screen; scan the QR code with the phone's camera. Linked for one shift (12 hours) or until unlinked.
+  - Everything syncs both ways: presentation, history, Y/N/N/A answers, examination, labs, scores, diagnosis ticks and the note (including typed edits). Nothing is typed over while you are in a box.
+  - The devices connect directly (WebRTC). A public relay, ntfy.sh, passes only the few connection set-up messages, scrambled with a key that lives only in the QR code (after "#", so it is never sent to any server); cache and Firebase are off, so nothing is kept. No accounts, no notes stored anywhere.
+  - Use made-up patients until hospital IT has approved it.
+- QR codes are drawn on the device (qrcode-generator 1.4.4, MIT, in vendor/qrcode).
+- Tests: 118 checks, including two linked pages syncing both ways.
+
 ## Version 64 · 28 November 2026
 - "The source image could not be decoded": pictures are now opened several ways in turn (with and without orientation, shrunk while opening for very large phone photos, or as a plain image), so far fewer fail.
 - HEIC ("high efficiency") photos, which Chrome cannot open, now get a clear message with how to switch the camera to JPEG, instead of the browser's error.

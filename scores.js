@@ -449,5 +449,11 @@
   window.edScoreLines = () => included().map(result).filter(r => r.complete).map(r => r.text);
   window.edScoresClear = () => { manual.clear(); removed.clear(); for (const k in state) delete state[k]; if (autoBox) autoBox.checked = true; open(''); renderStatus(); };
   window.edScores = { SCORES, result, evaluate, state, context, included };
+  // For linking devices: the score answers, which scores were added or removed, and automatic inclusion.
+  window.edScores.dump = () => JSON.stringify({ s: Object.fromEntries(Object.entries(state).map(([k, v]) => [k, { values: v.values, touched: [...v.touched] }])), m: [...manual], r: [...removed], a: autoBox ? autoBox.checked : true });
+  window.edScores.load = j => { const d = JSON.parse(j); for (const k in state) delete state[k];
+    Object.entries(d.s || {}).forEach(([k, v]) => { state[k] = { values: v.values || {}, touched: new Set(v.touched || []) }; });
+    manual.clear(); (d.m || []).forEach(k => manual.add(k)); removed.clear(); (d.r || []).forEach(k => removed.add(k)); if (autoBox) autoBox.checked = d.a !== false;
+    renderSuggest(); if (openKey) renderPanel(); renderStatus(); };
   renderSuggest(); renderStatus();
 })();
