@@ -136,8 +136,27 @@
     return c;
   }
 
+  // Opening a picture: some browsers refuse an option, a very large phone photo can run out of memory, and Chrome
+  // cannot open HEIC ("high efficiency") photos. Try each route in turn, shrinking huge photos while opening them.
+  async function decode(blob) {
+    const tries = [
+      () => createImageBitmap(blob, { imageOrientation: 'from-image' }),
+      () => createImageBitmap(blob),
+      () => createImageBitmap(blob, { resizeWidth: 2400, resizeQuality: 'high' }),
+      () => new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image();
+        im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; im.src = u; })
+    ];
+    for (const t of tries) { try { const b = await t(); if (b && b.width) return b; } catch (e) { } }
+    const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+    const brand = String.fromCharCode(...head.slice(4, 12));
+    if (/heic|heif|ftypheic|ftypheix|ftypmif1|ftyphevc/i.test((blob.type || '') + ' ' + (blob.name || '') + ' ' + brand))
+      throw new Error('This photo is in HEIC ("high efficiency") format, which this browser cannot open. Take a screenshot of the photo and use that, or set the camera to save JPEG: Samsung Camera ▸ Settings ▸ Advanced picture options ▸ High efficiency pictures off; iPhone Settings ▸ Camera ▸ Formats ▸ Most Compatible.');
+    if (!blob.size) throw new Error('The picture was empty. Copy it again, or choose the file instead.');
+    throw new Error('This picture could not be opened (format ' + (blob.type || 'unknown') + '). Try a screenshot of it, or save it as JPEG or PNG.');
+  }
+
   async function prepare(blob) {
-    const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    const bmp = await decode(blob);
     const longest = Math.max(bmp.width, bmp.height);
     const scale = longest < 1400 ? Math.min(2, 2000 / longest) : longest > 2600 ? 2600 / longest : 1;
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);

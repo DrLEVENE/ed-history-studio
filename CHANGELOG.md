@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 64 · 28 November 2026
+- "The source image could not be decoded": pictures are now opened several ways in turn (with and without orientation, shrunk while opening for very large phone photos, or as a plain image), so far fewer fail.
+- HEIC ("high efficiency") photos, which Chrome cannot open, now get a clear message with how to switch the camera to JPEG, instead of the browser's error.
+
 ## Version 63 · 28 November 2026
 - May Pen Hospital lab:
   - Its reference ranges are now the default when a report's own range is not read (chemistry, LFTs, CK, LDH, magnesium, glucose and the full blood count). A setting under Investigations switches to typical adult ranges; the choice is remembered on this device.
