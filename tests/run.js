@@ -301,7 +301,17 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // 19. Labs: image, photo safeguards, pasted text, links to scores (fictional reports)
   await clearG();
   await g.selectOption('#condition', 'Cough / Cold / Flu'); await g.fill('#age', '70');
-  const readLabs = async f => { await g.setInputFiles('#labs-file', fx(f)); await g.waitForSelector('#labs-panel .actions button', { timeout: 120000 }); };
+  // Camera photos (JPEG) first show the crop step; the suggested area is accepted as is.
+  let cropSeen = null;
+  const readLabs = async f => {
+    await g.setInputFiles('#labs-file', fx(f));
+    await g.waitForSelector('#labs-panel .crop-step, #labs-panel .labs-review, #labs-panel .photo-body .actions button', { timeout: 120000 });
+    if (await g.$('#labs-panel .crop-step')) {
+      cropSeen = await g.$eval('.crop-box', e => ({ w: parseFloat(e.style.width), h: parseFloat(e.style.height) }));
+      await g.click('#labs-panel .crop-step button:has-text("Read this area")');
+    }
+    await g.waitForSelector('#labs-panel .photo-body .actions button:not(:has-text("Cancel"))', { timeout: 120000 });
+  };
   const labRows = () => g.$$eval('.labs-review .photo-row', rs => Object.fromEntries(rs.map(r => [r.querySelector('label').textContent.trim(), { v: r.querySelector('input[type=number]').value, flag: r.querySelector('.labs-flag').textContent, on: r.querySelector('input[type=checkbox]').checked, warn: r.querySelector('.photo-note').textContent }])));
   await readLabs('lab-report-fictional.png');
   let lr = await labRows();
@@ -326,6 +336,13 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Labs: reads ' + label + ' with the local ranges (' + Object.keys(lr).length + ' results)', Object.keys(lr).length >= 12 && bad.length === 0 && ranges.filter(r => /report/.test(r)).length >= 11 && ranges.some(r => /3\.5–5\.1/.test(r)), bad.join(' | ') + ' ' + ranges.join(', '));
     await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
   }
+  check('Labs: a camera photo first offers the area to read, suggested around the results', cropSeen && cropSeen.w > 20 && cropSeen.h > 20, JSON.stringify(cropSeen));
+  // May Pen Hospital haematology prints each result about half a row below its test name.
+  await readLabs('lab-maypen-offset-fictional.png'); lr = await labRows();
+  const off = { Hb: '10.2', haematocrit: '31.5', RBC: '3.9', MCV: '84.2', MCH: '26.2', WCC: '13.4', platelets: '310', Na: '128', K: '5.8', ALT: '31', AST: '27', ALP: '96' };
+  const offBad = Object.entries(off).filter(([n, v]) => !lr[n] || lr[n].v !== v).map(([n]) => n + '=' + JSON.stringify(lr[n]));
+  check('Labs: results printed half a row below their names are still paired with the right test', offBad.length === 0 && !(await g.$('.labs-review')) === false, offBad.join(' | '));
+  await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
   // May Pen Hospital layout (fictional values): Test | Result | Range | * | Unit, with the hospital's test names.
   await readLabs('lab-maypen-fictional.png'); lr = await labRows();
   const mp = { Na: '128', K: '5.8', 'HCO₃': '16.2', urea: '12.4', creatinine: '188', calcium: '2.3', albumin: '33', bilirubin: '9.8', ALP: '96', ALT: '31', AST: '27', CK: '180', magnesium: '0.81', glucose: '11.6', Hb: '10.2', WCC: '13.4', MCV: '84.2' };

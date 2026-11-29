@@ -123,11 +123,20 @@
     let m = 0, q = 0, n = 0; for (let i = 0; i < d.length; i += 16) { m += d[i]; q += d[i] * d[i]; n++; } m /= n;
     return Math.sqrt(Math.max(0, q / n - m * m)) <= 70;
   }
-  function forPhoto(src) {
+  function forPhoto(src, flatten) {
     const up = Math.min(1.6, 3200 / Math.max(src.width, src.height));
     const c = document.createElement('canvas'); c.width = Math.round(src.width * up); c.height = Math.round(src.height * up);
     const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
     const img = g.getImageData(0, 0, c.width, c.height), d = img.data, hist = new Uint32Array(256), n = d.length / 4;
+    // Even out the lighting first: each pixel divided by the brightness around it (glare, a dim top edge and
+    // screen gradients all become an even white page with dark text).
+    if (flatten) { const w = c.width, h = c.height, S = new Float64Array((w + 1) * (h + 1));
+      for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += d[(y * w + x) * 4]; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row; } }
+      const R = Math.max(12, Math.round(Math.max(w, h) / 40));
+      for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
+        for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1);
+          const m = (S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+          const i = (y * w + x) * 4, v = Math.min(255, 235 * d[i] / Math.max(1, m)); d[i] = d[i + 1] = d[i + 2] = v; } } }
     for (let i = 0; i < d.length; i += 4) hist[d[i]]++;
     let lo = 0, hi = 255, acc = 0; while (acc < n * 0.02 && lo < 255) acc += hist[lo++]; acc = 0; while (acc < n * 0.02 && hi > 0) acc += hist[hi--];
     const k = 255 / Math.max(1, hi - lo);
@@ -155,8 +164,14 @@
     throw new Error('This picture could not be opened (format ' + (blob.type || 'unknown') + '). Try a screenshot of it, or save it as JPEG or PNG.');
   }
 
-  async function prepare(blob) {
-    const bmp = await decode(blob);
+  // crop: {x, y, w, h} as fractions of the picture, to read only the part with the results.
+  async function prepare(blob, crop) {
+    let bmp = await decode(blob);
+    if (crop && crop.w > 0.02 && crop.h > 0.02 && !(crop.x <= 0 && crop.y <= 0 && crop.w >= 1 && crop.h >= 1)) {
+      const W = bmp.width, H = bmp.height, sx = Math.round(crop.x * W), sy = Math.round(crop.y * H), sw = Math.round(crop.w * W), sh = Math.round(crop.h * H);
+      const c0 = document.createElement('canvas'); c0.width = sw; c0.height = sh; c0.getContext('2d').drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
+      bmp.close && bmp.close(); bmp = c0;
+    }
     const longest = Math.max(bmp.width, bmp.height);
     const scale = longest < 1400 ? Math.min(2, 2000 / longest) : longest > 2600 ? 2600 / longest : 1;
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
@@ -199,18 +214,22 @@
   // opts.labs: also clean up photos of screens (labs only; the observations reader keeps its tuned path).
   async function recognise(blob, progress, opts) {
     opts = opts || {};
+    let pass = 0;
     const T = await loadTesseract();
     const base = new URL('vendor/tesseract/', location.href).href;
     const worker = await T.createWorker('eng', 1, {
       workerPath: base + 'worker.min.js', corePath: base + 'core/', langPath: base + 'lang', gzip: true,
       cacheMethod: 'none', workerBlobURL: false,
-      logger: m => { if (m.status === 'recognizing text') progress('Reading the text… ' + Math.round(m.progress * 100) + '%'); else if (/load/.test(m.status)) progress('Preparing the text reader on this device…'); }
+      // Two reading passes: one count from 0 to 100%, not two.
+      logger: m => { if (m.status === 'recognizing text') progress('Reading the text… ' + Math.min(99, Math.round((pass + m.progress) / 2 * 100)) + '%'); else if (/load/.test(m.status)) progress('Preparing the text reader on this device…'); }
     });
     try {
-      const canvas = await prepare(blob);
-      const shot = opts.labs && lowContrast(canvas) ? forPhoto(canvas) : canvas, ca = shot, cb = shot;
+      if (opts.signal) opts.signal.onabort = () => worker.terminate();
+      const canvas = await prepare(blob, opts.crop);
+      const shot = opts.labs && lowContrast(canvas) ? forPhoto(canvas, !!opts.photo) : canvas, ca = shot, cb = shot;
       await worker.setParameters({ tessedit_pageseg_mode: '11', preserve_interword_spaces: '1' });
       const a = (await worker.recognize(ca)).data;
+      pass = 1; if (opts.signal && opts.signal.aborted) throw new Error('Stopped.');
       await worker.setParameters({ tessedit_pageseg_mode: '3' });
       const b = (await worker.recognize(cb)).data;
       // Numbers the reader was not confident about, from either pass. Reviews leave these unticked.
@@ -223,7 +242,55 @@
       const sl = slopeOf(b);
       lastRows = rowsOf(words(a), sl) + '\n' + rowsOf(words(b), sl);
       return b.text + '\n' + a.text;
-    } finally { await worker.terminate(); }
+    } finally { try { await worker.terminate(); } catch (e) { } }
+  }
+
+  // Where the results probably are in a photo of a monitor: the screen (everything not near-black, so a dim top
+  // edge still counts), then within it the biggest block of text lines. A blank band separates the report from the
+  // taskbar or signature lines, so those are left out. Returns fractions of the picture.
+  async function suggestCrop(blob) {
+    const bmp = await decode(blob), W = bmp.width, H = bmp.height, k = 480 / Math.max(W, H);
+    const w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h); bmp.close && bmp.close();
+    const d = g.getImageData(0, 0, w, h).data, n = w * h, Y = new Float32Array(n);
+    for (let i = 0; i < n; i++) Y[i] = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000;
+    // Text = darker than its own surroundings (copes with glare and uneven light).
+    const S = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += Y[y * w + x]; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row; } }
+    const R = 7, ink = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
+      const m = (S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      if (m > 70 && Y[y * w + x] < m - 18) ink[y * w + x] = 1;   // m > 70: not the black bezel or desk shadow
+    }
+    const rowInk = new Float32Array(h);
+    for (let y = 0; y < h; y++) { let t = 0; for (let x = 0; x < w; x++) t += ink[y * w + x]; rowInk[y] = t / w; }
+    // Runs of text lines, allowing the small gaps between lines.
+    const gap = Math.max(4, Math.round(h * 0.03)), runs = [];
+    let cur = null, blank = 0;
+    for (let y = 0; y < h; y++) {
+      if (rowInk[y] > 0.012) { if (!cur) cur = { y0: y, y1: y, ink: 0 }; cur.y1 = y; cur.ink += rowInk[y]; blank = 0; }
+      else if (cur && ++blank > gap) { runs.push(cur); cur = null; blank = 0; }
+    }
+    if (cur) runs.push(cur);
+    const best = runs.sort((a, b) => b.ink - a.ink)[0];
+    if (!best || best.y1 - best.y0 < h * 0.12) return { x: 0, y: 0, w: 1, h: 1 };
+    // Left and right edges of the text in that block.
+    const colInk = x => { let t = 0; for (let y = best.y0; y <= best.y1; y++) t += ink[y * w + x]; return t / (best.y1 - best.y0 + 1); };
+    let x0 = 0, x1 = w - 1; while (x0 < x1 && colInk(x0) < 0.004) x0++; while (x1 > x0 && colInk(x1) < 0.004) x1--;
+    const px = Math.round(w * 0.02), py = Math.round(h * 0.015);
+    x0 = Math.max(0, x0 - px); x1 = Math.min(w - 1, x1 + px); const y0 = Math.max(0, best.y0 - py), y1 = Math.min(h - 1, best.y1 + py);
+    return { x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h };
+  }
+
+  // Is this a camera photo (low contrast, uneven light) rather than a crisp screenshot?
+  async function isPhoto(blob) {
+    try { const bmp = await decode(blob), k = 300 / Math.max(bmp.width, bmp.height), c = document.createElement('canvas');
+      c.width = Math.max(8, Math.round(bmp.width * k)); c.height = Math.max(8, Math.round(bmp.height * k)); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+      // Screenshots are usually PNG; camera photos are JPEG or HEIC.
+      if (/png|gif|webp/i.test(blob.type || '')) return false;
+      return /jpe?g|heic|heif/i.test(blob.type || '') || lowContrast(c); } catch (e) { return false; }
   }
 
   // ---------- Panel ----------
@@ -385,5 +452,5 @@
   if (pbtn && pzone) pasteSupport(pbtn, pzone, $('photo-done'), blob => { pzone.hidden = true; run(blob); });
 
   window.edPhoto = { parse, run };
-  window.edOCR = { recognise, pasteSupport, unsure: () => lastUnsure, rows: () => lastRows };
+  window.edOCR = { recognise, pasteSupport, unsure: () => lastUnsure, rows: () => lastRows, suggestCrop, isPhoto };
 })();

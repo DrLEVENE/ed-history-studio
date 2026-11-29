@@ -294,3 +294,13 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 .sync-state{font-weight:600}
 .sync-state[data-state=live]{color:var(--teal)}
 .sync-err{display:block;color:#a3261c;font-size:13px;margin-top:6px}
+/* Choosing the area of a photo to read */
+.crop-step{margin-top:8px}
+.crop{position:relative;display:block;max-width:520px;margin:0 auto 12px;overflow:hidden;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none;background:#000}
+.crop img{display:block;width:100%;height:auto;pointer-events:none}
+.crop-box{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 2px var(--teal),0 0 0 2400px rgba(10,30,34,.55);cursor:move;touch-action:none}
+.crop-box:focus-visible{outline:3px solid #f0b44c}
+.crop-h{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:#fff;border:3px solid var(--teal);box-sizing:border-box}
+.crop-h::after{content:"";position:absolute;inset:-8px}
+.crop-h.nw{left:0;top:0;cursor:nwse-resize}.crop-h.ne{right:0;top:0;cursor:nesw-resize}.crop-h.sw{left:0;bottom:0;cursor:nesw-resize}.crop-h.se{right:0;bottom:0;cursor:nwse-resize}
+.crop-h.ne,.crop-h.se{margin-right:-15px;margin-left:0}.crop-h.sw,.crop-h.se{margin-bottom:-15px;margin-top:0}

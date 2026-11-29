@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 66 · 28 November 2026
+- Camera photos of lab results: choose the area first.
+  - After picking a photo, a box is placed around the report (found from where the text is, so the taskbar, monitor edge, desk and paper are left out). Drag it, or drag a corner, to cover the test names, results and ranges; keyboard: arrows move it, Shift+arrows resize it. "Read the whole photo" and "Cancel" are there too. Screenshots skip this step.
+  - Reading is faster and cleaner with only that area.
+  - Uneven lighting (glare, a dim top edge) is evened out before reading, so the top rows of a photo (sodium, potassium, chloride) are no longer lost.
+  - One progress count from 0 to 100% (it used to run twice), and a Cancel button while reading.
+- Safety: a result whose reference range beside it does not fit that test (WBC with MCH's "26.0 - 38.0") is left unticked: the row was probably shifted, so the result may belong to another test.
+- The report's "*" flag is taken from any reading of the row, and "not flagged on the report" warnings are only given when the flags were clearly read.
+- Tests: 120 checks, including a fictional May Pen report with haematology results printed half a row below their names, and the crop step for camera photos.
+
 ## Version 65 · 28 November 2026
 - Link devices (test version): take the history on the phone and carry on at the desktop, live.
   - On the desktop, Link devices ▸ Show a code on this screen; scan the QR code with the phone's camera. Linked for one shift (12 hours) or until unlinked.

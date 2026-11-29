@@ -136,7 +136,7 @@
       for (const a of A) {
         // A result already found keeps its value; a later reading of the same value may still supply the report's range.
         const prev = out[a.k];
-        if (prev && prev.rangeFrom === 'report' && !prev.decimal) continue;
+        if (prev && prev.rangeFrom === 'report' && !prev.decimal && prev.reportFlag) continue;
         // Every place the name appears is tried in turn ("CO2 - Bicarbonate Liquid": "CO2" gives no value, "Bicarbonate" does).
         const ms = (Array.isArray(a.rx) ? a.rx : [a.rx]).map(rx => line.match(rx)).filter(Boolean).sort((x, y) => x.index - y.index);
         let m = null, rest = '', v = null;
@@ -189,6 +189,9 @@
         const star = /(^|\s)\*(\s|$)/.test(after.slice(0, 50));
         const flagText = (v[2] || (tail ? tail[1] : '') || (star ? '*' : '')).toUpperCase();
         if (prev && prev.decimal && !decimal && value2 === prev.value) { Object.assign(prev, { decimal: false }); }
+        // Another reading of the same row may have caught the report's flag ("*", H, L) that the first one missed.
+        if (prev && value2 === prev.value && !prev.reportFlag && flagText) prev.reportFlag = flagText.startsWith('H') ? 'high' : flagText.startsWith('L') ? 'low' : 'flagged';
+        if (prev && prev.rangeFrom === 'report' && !prev.decimal) { line = line.slice(0, m.index) + ' ' + after; continue; }
         if (prev && (value2 !== prev.value || rangeFrom !== 'report')) { line = line.slice(0, m.index) + ' ' + after; continue; }
         if (prev) { Object.assign(prev, { range, rangeFrom, repaired }); line = line.slice(0, m.index) + ' ' + after; continue; }
         out[a.k] = { k: a.k, value: value2, decimal, cmp, unit: unit.label, toSI: unit.toSI, range, rangeFrom, reportFlag: flagText.startsWith('H') ? 'high' : flagText.startsWith('L') ? 'low' : flagText === '*' || flagText === 'CRITICAL' ? 'flagged' : '', repaired };
@@ -196,7 +199,19 @@
       }
     }
     // Reports that mark abnormal results with "*" let each reading be checked against the laboratory's own flag.
-    Object.defineProperty(out, 'stars', { value: lines.filter(l => /\d\s+\*(\s|$)/.test(l)).length >= 2 });
+    // Only trusted when most results outside their range did get a "*": a small "*" is easily missed in a photo.
+    const outside = Object.values(out).filter(r => r.range && r.rangeFrom === 'report' && r.range[0] != null && r.range[1] != null && (r.value < r.range[0] || r.value > r.range[1]));
+    const starred = outside.filter(r => r.reportFlag).length;
+    Object.defineProperty(out, 'stars', { value: lines.filter(l => /\d\s+\*(\s|$)/.test(l)).length >= 2 && outside.length >= 2 && starred / outside.length >= 0.7 });
+    // A range read from the report that does not fit the test (WBC with "26.0 - 38.0", which is MCH's) means the
+    // row was paired with the wrong line: the result is very likely another test's.
+    Object.values(out).forEach(r => {
+      if (r.rangeFrom !== 'report' || !r.range || r.range[0] == null || r.range[1] == null) return;
+      const a = BY[r.k], u = a.units.find(x => x.label === r.unit) || a.units[0], ref = localRange(a, u) || u.range;
+      if (!ref || ref[1] == null) return;
+      const m1 = (r.range[0] + r.range[1]) / 2, m2 = (ref[0] + ref[1]) / 2;
+      if (m2 > 0 && (m1 / m2 > 3 || m1 / m2 < 1 / 3)) r.misfit = fmt(r.range[0]) + '–' + fmt(r.range[1]);
+    });
     // A value equal to its own range limit is often the range read in place of the result.
     Object.values(out).forEach(r => { if (r.range && (r.value === r.range[0] || r.value === r.range[1]) && own(r)) r.edge = true; });
     return out;
@@ -452,13 +467,75 @@
     const body = document.createElement('div'); body.className = 'photo-body';
     const status = document.createElement('p'); status.className = 'hint'; status.id = 'labs-status'; status.setAttribute('role', 'status'); status.textContent = 'Preparing the text reader on this device…';
     body.append(status); wrap.append(a, body); panel.append(wrap);
+    // Camera photos: choose the part with the results first, so the frame, taskbar and desk are not read.
+    let crop = null;
+    const photo = !!(window.edOCR.isPhoto && await window.edOCR.isPhoto(blob));
+    if (photo) {
+      status.textContent = 'Finding the results on the photo…';
+      let guess = { x: 0, y: 0, w: 1, h: 1 }; try { guess = await window.edOCR.suggestCrop(blob); } catch (e) { }
+      wrap.hidden = true;
+      crop = await chooseArea(photoURL, guess);
+      wrap.hidden = false;
+      if (crop === 'cancel') { closePanel(); return; }
+    }
     let text = '';
-    try { text = await window.edOCR.recognise(blob, t => { status.textContent = t; }, { labs: true }); }
-    catch (e) { status.textContent = (e && e.message) || 'The image could not be read.'; body.append(btn('Close', closePanel, 'secondary')); return; }
+    const stop = new AbortController();
+    const cancel = btn('Cancel', () => { stop.abort(); closePanel(); }, 'secondary'); body.append(cancel);
+    try { text = await window.edOCR.recognise(blob, t => { status.textContent = t; }, { labs: true, photo, crop, signal: stop.signal }); }
+    catch (e) { if (stop.signal.aborted) return; status.textContent = (e && e.message) || 'The image could not be read.'; cancel.remove(); body.append(btn('Close', closePanel, 'secondary')); return; }
+    cancel.remove();
     // Rows rebuilt from word positions come first, so a table read column by column still pairs names with results.
     const rows = window.edOCR.rows ? window.edOCR.rows() : '';
     review(parse(rows + '\n' + text), rows || text, body, status, window.edOCR.unsure ? window.edOCR.unsure() : null);
   }
+  // A box over the photo: drag to move, drag a corner to resize. Keyboard: arrows move, Shift+arrows resize.
+  function chooseArea(url, r0) {
+    return new Promise(done => {
+      let r = Object.assign({}, r0);
+      const box = document.createElement('div'); box.className = 'crop-step';
+      const hint = document.createElement('p'); hint.className = 'hint'; hint.id = 'crop-hint';
+      hint.textContent = 'Drag the box over the test names, results and ranges. Leave out the screen edges, taskbar and desk: the smaller the area, the faster and more accurate the reading.';
+      const stage = document.createElement('div'); stage.className = 'crop';
+      const img = document.createElement('img'); img.src = url; img.alt = 'The photo of the lab results'; img.draggable = false;
+      const sel = document.createElement('div'); sel.className = 'crop-box'; sel.tabIndex = 0; sel.setAttribute('role', 'group');
+      sel.setAttribute('aria-label', 'Area to read. Arrow keys move it; Shift and arrow keys resize it.'); sel.setAttribute('aria-describedby', 'crop-hint');
+      ['nw', 'ne', 'sw', 'se'].forEach(c => { const h = document.createElement('span'); h.className = 'crop-h ' + c; h.dataset.c = c; sel.append(h); });
+      stage.append(img, sel);
+      const place = () => { sel.style.left = r.x * 100 + '%'; sel.style.top = r.y * 100 + '%'; sel.style.width = r.w * 100 + '%'; sel.style.height = r.h * 100 + '%'; };
+      const clamp = () => { const m = 0.06; r.w = Math.max(m, Math.min(1, r.w)); r.h = Math.max(m, Math.min(1, r.h)); r.x = Math.max(0, Math.min(1 - r.w, r.x)); r.y = Math.max(0, Math.min(1 - r.h, r.y)); };
+      place();
+      let drag = null;
+      sel.addEventListener('pointerdown', e => { e.preventDefault(); sel.setPointerCapture(e.pointerId); const b = stage.getBoundingClientRect(); drag = { c: e.target.dataset.c || 'move', x: e.clientX, y: e.clientY, r: Object.assign({}, r), W: b.width, H: b.height }; });
+      sel.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const dx = (e.clientX - drag.x) / drag.W, dy = (e.clientY - drag.y) / drag.H, o = drag.r;
+        if (drag.c === 'move') { r.x = o.x + dx; r.y = o.y + dy; r.w = o.w; r.h = o.h; }
+        else {
+          let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+          if (drag.c.includes('w')) x0 = Math.min(x1 - 0.06, Math.max(0, x0 + dx)); else x1 = Math.max(x0 + 0.06, Math.min(1, x1 + dx));
+          if (drag.c.includes('n')) y0 = Math.min(y1 - 0.06, Math.max(0, y0 + dy)); else y1 = Math.max(y0 + 0.06, Math.min(1, y1 + dy));
+          r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+        }
+        clamp(); place();
+      });
+      const end = () => { drag = null; };
+      sel.addEventListener('pointerup', end); sel.addEventListener('pointercancel', end);
+      sel.addEventListener('keydown', e => {
+        const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k) return;
+        e.preventDefault(); const st = 0.02;
+        if (e.shiftKey) { r.w += k[0] * st; r.h += k[1] * st; } else { r.x += k[0] * st; r.y += k[1] * st; }
+        clamp(); place();
+      });
+      const acts = document.createElement('div'); acts.className = 'actions';
+      const finish = v => { box.remove(); done(v); };
+      acts.append(btn('Read this area', () => finish(Object.assign({}, r))), btn('Read the whole photo', () => finish(null), 'secondary'), btn('Cancel', () => finish('cancel'), 'secondary'));
+      box.append(hint, stage, acts);
+      panel.append(box);
+      sel.focus({ preventScroll: true });
+      box.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
   function fromText(text) {
     closePanel(); msg.textContent = '';
     const body = document.createElement('div'); body.className = 'photo-body';
@@ -492,6 +569,7 @@
         if (r.reportFlag && (r.reportFlag === 'high' || r.reportFlag === 'low') && !f && r.range) w.push('the report flags it ' + r.reportFlag + ' but it is inside the range read: check');
         if (img && found.stars && val === r.value && f && f !== 'flagged' && !r.reportFlag) w.push('outside the range but not flagged on the report: check the value');
         if (img && found.stars && val === r.value && !f && r.reportFlag === 'flagged' && r.range && !(r.value === r.range[0] || r.value === r.range[1])) w.push('flagged on the report but inside the range read: check');
+        if (r.misfit) w.push('the range beside it (' + r.misfit + ') does not fit this test: the row may be shifted, so this result may belong to another test');
         if (img && r.edge && val === r.value) w.push('same as a range limit: check it is the result');
         if (r.decimal && val === r.value) w.push('decimal point missing in the image? read as ' + fmt(r.value * 10) + ', shown as ' + fmt(r.value) + ': check');
         if (r.repaired) w.push('range read without decimal points; corrected to ' + r.range.join('–'));
