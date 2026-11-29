@@ -336,6 +336,20 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Labs: reads ' + label + ' with the local ranges (' + Object.keys(lr).length + ' results)', Object.keys(lr).length >= 12 && bad.length === 0 && ranges.filter(r => /report/.test(r)).length >= 11 && ranges.some(r => /3\.5–5\.1/.test(r)), bad.join(' | ') + ' ' + ranges.join(', '));
     await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
   }
+  // A phone photo that stops being readable after it was picked (Android camera or Google Photos) must still be
+  // read: here the original file is deleted while the area is being chosen.
+  {
+    const fs = require('fs'), os = require('os'), tmp = path.join(os.tmpdir(), 'ed-vanish-' + Date.now() + '.jpg');
+    fs.copyFileSync(fx('lab-photo-fictional.jpg'), tmp);
+    await g.setInputFiles('#labs-file', tmp);
+    await g.waitForSelector('#labs-panel .crop-step', { timeout: 60000 });
+    fs.unlinkSync(tmp);
+    await g.click('#labs-panel .crop-step button:has-text("Read this area")');
+    await g.waitForSelector('#labs-panel .photo-body .actions button:not(:has-text("Cancel"))', { timeout: 120000 });
+    const rowsN = await g.$$eval('.labs-review .photo-row', r => r.length), st = await g.textContent('#labs-status').catch(() => '');
+    check('Labs: a photo that becomes unreadable after it was picked is still read (copied on arrival)', rowsN >= 5 && !/could not be read|permission/i.test(st), rowsN + ' rows; ' + st);
+    await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click().catch(() => {});
+  }
   check('Labs: a camera photo first offers the area to read, suggested around the results', cropSeen && cropSeen.w > 20 && cropSeen.h > 20, JSON.stringify(cropSeen));
   // May Pen Hospital haematology prints each result about half a row below its test name.
   await readLabs('lab-maypen-offset-fictional.png'); lr = await labRows();

@@ -164,6 +164,17 @@
     throw new Error('This picture could not be opened (format ' + (blob.type || 'unknown') + '). Try a screenshot of it, or save it as JPEG or PNG.');
   }
 
+  // Phones (Android especially) let a page read a picked photo only briefly: a photo straight from the camera,
+  // Google Photos or a cloud folder can become unreadable a few seconds later ("NotReadableError ... permission
+  // problems"). So the photo is copied into memory the moment it arrives, and only the copy is used after that.
+  async function hold(blob) {
+    if (!blob) return blob;
+    try { const buf = await blob.arrayBuffer(); return new Blob([buf], { type: blob.type || 'image/jpeg' }); }
+    catch (e) {
+      throw new Error('The phone did not let this page open that photo. Choose it again; if it keeps happening, save the photo to the phone first (or take a screenshot of it) and choose that copy.');
+    }
+  }
+
   // crop: {x, y, w, h} as fractions of the picture, to read only the part with the results.
   async function prepare(blob, crop) {
     let bmp = await decode(blob);
@@ -416,7 +427,11 @@
   }
 
   btn.onclick = () => { $('photo-done').textContent = ''; file.click(); };
-  file.onchange = () => { const f = file.files && file.files[0]; if (f) run(f); };
+  file.onchange = async () => {
+    const f = file.files && file.files[0]; if (!f) return;
+    let b; try { b = await hold(f); } catch (e) { $('photo-done').textContent = e.message; file.value = ''; return; }
+    file.value = ''; run(b);
+  };
   $('reset').addEventListener('click', () => setTimeout(() => { if (!panel.children.length) return; close(); }, 0));
 
   // Pasting a screenshot: from the clipboard button, or by pasting into the page while the reader is in focus.
@@ -449,8 +464,8 @@
   }
 
   const pbtn = $('photo-paste'), pzone = $('photo-paste-zone');
-  if (pbtn && pzone) pasteSupport(pbtn, pzone, $('photo-done'), blob => { pzone.hidden = true; run(blob); });
+  if (pbtn && pzone) pasteSupport(pbtn, pzone, $('photo-done'), async blob => { pzone.hidden = true; try { run(await hold(blob)); } catch (e) { $('photo-done').textContent = e.message; } });
 
   window.edPhoto = { parse, run };
-  window.edOCR = { recognise, pasteSupport, unsure: () => lastUnsure, rows: () => lastRows, suggestCrop, isPhoto };
+  window.edOCR = { recognise, pasteSupport, unsure: () => lastUnsure, rows: () => lastRows, suggestCrop, isPhoto, hold };
 })();

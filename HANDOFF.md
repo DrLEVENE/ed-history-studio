@@ -1,3 +1,8 @@
+## Version 67 · 28 November 2026
+- Fixed "The requested file could not be read, typically due to permission problems…" on phones. Android lets a page read a picked photo (fresh from the camera, Google Photos or a cloud folder) only briefly; since the area step, the photo was read again after that permission had lapsed. Every photo, chosen or pasted, for labs and for observations, is now copied into memory the moment it arrives and only the copy is used. If a phone refuses even that first read, a plain message says to choose it again or save it to the phone first.
+- Choosing the same photo twice in a row now works (the picker is reset after each photo).
+- Tests: 121 checks, including a photo whose original file disappears while the area is being chosen.
+
 ## Version 66 · 28 November 2026
 - Camera photos of lab results: choose the area first.
   - After picking a photo, a box is placed around the report (found from where the text is, so the taskbar, monitor edge, desk and paper are left out). Drag it, or drag a corner, to cover the test names, results and ranges; keyboard: arrows move it, Shift+arrows resize it. "Read the whole photo" and "Cancel" are there too. Screenshots skip this step.

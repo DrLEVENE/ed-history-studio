@@ -647,8 +647,13 @@
   }
 
   $('labs-btn').onclick = () => { msg.textContent = ''; file.click(); };
-  file.onchange = () => { const f = file.files && file.files[0]; if (f) fromImage(f); };
-  window.edOCR.pasteSupport($('labs-paste'), $('labs-paste-zone'), msg, blob => { $('labs-paste-zone').hidden = true; fromImage(blob); }, text => { $('labs-paste-zone').hidden = true; fromText(text); });
+  // Copied into memory straight away: a picked phone photo can stop being readable while the area is chosen.
+  file.onchange = async () => {
+    const f = file.files && file.files[0]; if (!f) return;
+    let b; try { b = await window.edOCR.hold(f); } catch (e) { msg.textContent = e.message; file.value = ''; return; }
+    file.value = ''; fromImage(b);
+  };
+  window.edOCR.pasteSupport($('labs-paste'), $('labs-paste-zone'), msg, async blob => { $('labs-paste-zone').hidden = true; try { fromImage(await window.edOCR.hold(blob)); } catch (e) { msg.textContent = e.message; } }, text => { $('labs-paste-zone').hidden = true; fromText(text); });
   $('labs-textbtn').onclick = () => { const t = $('labs-text').value; if (t.trim()) { fromText(t); $('labs-text').value = ''; } };
 
   window.edLabLines = lines;
