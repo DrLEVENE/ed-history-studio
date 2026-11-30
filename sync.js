@@ -228,8 +228,10 @@
   function setState(s) {
     state = s;
     btn.dataset.state = s;
-    btn.textContent = s === 'off' ? 'Link devices' : s === 'live' ? 'Linked' : 'Linking…';
+    // Short label in a tight header; the full name is always in aria-label.
+    btn.innerHTML = s === 'off' ? 'Link<span class="lbl-long"> devices</span>' : s === 'live' ? 'Linked' : 'Linking…';
     btn.setAttribute('aria-label', s === 'off' ? 'Link devices' : s === 'live' ? 'Devices linked and syncing' : 'Waiting for the other device');
+    btn.title = btn.getAttribute('aria-label');
     live.textContent = s === 'live' ? 'Devices linked.' : '';
     if (dlg.open) { render(); if (s === 'live') setTimeout(() => { if (state === 'live' && dlg.open) dlg.close(); }, 900); }
   }

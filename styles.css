@@ -304,3 +304,19 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 .crop-h::after{content:"";position:absolute;inset:-8px}
 .crop-h.nw{left:0;top:0;cursor:nwse-resize}.crop-h.ne{right:0;top:0;cursor:nesw-resize}.crop-h.sw{left:0;bottom:0;cursor:nesw-resize}.crop-h.se{right:0;bottom:0;cursor:nwse-resize}
 .crop-h.ne,.crop-h.se{margin-right:-15px;margin-left:0}.crop-h.sw,.crop-h.se{margin-bottom:-15px;margin-top:0}
+
+/* Header polish: one row on desktop, compact on phones (same colours and controls) */
+.appbar .lbl-long{display:none}
+.appbar #reset,.appbar .sync-btn{white-space:nowrap}
+@media(min-width:851px){.appbar{flex-wrap:nowrap}.appbar .secnav{flex:1 1 auto;min-width:0}.appbar .pick{flex:0 1 280px;min-width:180px}}
+@media(max-width:850px){
+.appbar{gap:8px;row-gap:10px}
+.appbar h1{flex:1 1 auto;font-size:17px}
+.appbar .sync-btn,.appbar #reset{padding:8px 14px;min-height:44px}
+.appbar .sync-btn{margin-left:0}
+.appbar #reset{margin-left:0}
+}
+/* Lab reader: breathing room between the buttons and the text box below */
+#labs-card .reader-actions{margin:4px 0 14px}
+@media(min-width:851px){.appbar .secnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}.appbar .secnav::-webkit-scrollbar{display:none}.appbar .secnav button{flex:none}}
+@media(min-width:851px){.appbar .secnav{gap:0}.appbar .secnav button{padding-left:10px;padding-right:10px}.appbar{column-gap:12px}}

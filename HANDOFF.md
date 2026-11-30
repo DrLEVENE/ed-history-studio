@@ -1,3 +1,11 @@
+## Version 68 · 29 November 2026
+- Polish, same look (no new colours, fonts or layout):
+  - Desktop header back on one row at every common width (it had wrapped to two since Link devices was added): 57 px instead of 103 px. Section menu spacing tightened; on narrower screens it scrolls sideways with a soft edge instead of wrapping.
+  - Phone header: title, Link and Clear on one row, presentation below; 118 px instead of 162 px, so the form starts higher. Header buttons are 44 px tall for thumbs.
+  - "Link devices" and "Clear encounter" show as "Link" and "Clear" in the header; the full names stay for screen readers and as hover tooltips.
+  - Investigations: space between the photo buttons and the "paste as text" box.
+- Checked against the UI/UX guidelines: no horizontal scrolling, no low-contrast text, no script errors; tap targets on phones 44 px.
+
 ## Version 67 · 28 November 2026
 - Fixed "The requested file could not be read, typically due to permission problems…" on phones. Android lets a page read a picked photo (fresh from the camera, Google Photos or a cloud folder) only briefly; since the area step, the photo was read again after that permission had lapsed. Every photo, chosen or pasted, for labs and for observations, is now copied into memory the moment it arrives and only the copy is used. If a phone refuses even that first read, a plain message says to choose it again or save it to the phone first.
 - Choosing the same photo twice in a row now works (the picker is reset after each photo).
