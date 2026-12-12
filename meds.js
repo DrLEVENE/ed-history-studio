@@ -207,6 +207,51 @@
     levonorgestrel: d('Levonorgestrel (emergency contraception)', 'Postinor', '1.5 mg PO as a single dose as soon as possible, within 72 h (3 mg if over 70 kg or BMI over 30)', null),
     pep: d('HIV post-exposure prophylaxis', 'Tenofovir–emtricitabine + dolutegravir', 'Tenofovir disoproxil–emtricitabine 300/200 mg PO once daily plus dolutegravir 50 mg PO once daily for 28 days; start within 72 h', null,
       { warn: 'Baseline HIV, hepatitis B and creatinine. Refer to the treatment site for follow-up.' }),
+    // Throat, ear, nose, mouth and teeth (version 70)
+    penv: d('Phenoxymethylpenicillin (penicillin V)', 'Pen-Vee K', '500 mg PO every 6 h (or 1 g every 12 h) for 10 days',
+      { age: [[1, '62.5 mg PO every 6 h for 10 days'], [6, '125 mg PO every 6 h for 10 days'], [12, '250 mg PO every 6 h for 10 days']] },
+      { cls: ['pen'], warn: 'Take on an empty stomach. The full 10 days prevents rheumatic fever.' }),
+    bpg: d('Benzathine benzylpenicillin', 'Bicillin L-A', '1.2 million units deep IM once (strep throat)',
+      { wt: [[27, '600 000 units deep IM once'], [999, '1.2 million units deep IM once']] },
+      { cls: ['pen'], warn: 'Observe for 30 min after the injection. Useful when a 10-day course is unlikely to be finished.' }),
+    amoxthroat: d('Amoxicillin (strep throat)', 'Amoxil', '1 g PO once daily (or 500 mg every 12 h) for 10 days',
+      { kg: 50, max: 1000, unit: 'mg', conc: [250, 5], form: '250 mg/5 mL suspension', route: 'PO', freq: 'once daily', tail: 'for 10 days' },
+      { cls: ['pen'], warn: 'Avoid if glandular fever is possible (rash).' }),
+    azithrothroat: d('Azithromycin (strep throat, penicillin allergy)', 'Zithromax', '500 mg PO on day 1, then 250 mg once daily on days 2 to 5',
+      { kg: 12, max: 500, unit: 'mg', conc: [200, 5], form: '200 mg/5 mL suspension', route: 'PO', freq: 'once daily', tail: 'for 5 days' },
+      { warn: 'Can prolong QT.' }),
+    benzydamine: d('Benzydamine spray or gargle', 'Difflam', '4 to 8 sprays to the throat (or 15 mL gargle) every 1.5 to 3 h as needed',
+      { age: [[6, '1 spray per 4 kg (max 4 sprays) to the throat every 1.5 to 3 h as needed'], [12, '4 sprays to the throat every 1.5 to 3 h as needed']] }),
+    lozenge: d('Throat lozenges (amylmetacresol–dichlorobenzyl alcohol)', 'Strepsils', '1 lozenge dissolved in the mouth every 2 to 3 h; max 12 in 24 h', { same: true, min: 6 }),
+    amoxaom: d('Amoxicillin (acute otitis media, sinusitis)', 'Amoxil', '500 mg PO every 8 h (1 g every 8 h if severe) for 5 days',
+      { kg: 45, max: 1500, unit: 'mg', conc: [250, 5], form: '250 mg/5 mL suspension', route: 'PO', freq: 'every 12 h', tail: 'for 5 days (10 days under 2 years)' },
+      { cls: ['pen'], warn: 'In children over 2 with mild ear pain and no discharge, a 48 to 72 h wait-and-see is reasonable.' }),
+    otosporin: d('Neomycin–polymyxin B–hydrocortisone ear drops', 'Otosporin', '3 drops to the affected ear 3 to 4 times a day for 7 days', { text: '2 drops to the affected ear 3 to 4 times a day for 7 days', min: 1 },
+      { warn: 'Not if the eardrum may be perforated or there are grommets (use ciprofloxacin–dexamethasone instead).' }),
+    olive: d('Olive oil ear drops (wax)', '', '2 to 3 drops to the ear twice daily for 1 week', { same: true }),
+    xylometazoline: d('Xylometazoline 0.1% nasal spray', 'Otrivin', '1 to 2 sprays each nostril up to 3 times a day; max 5 days',
+      { age: [[6, ''], [12, '0.05% drops: 1 to 2 drops each nostril up to twice daily; max 5 days']], min: 6 },
+      { warn: 'Rebound congestion after 5 to 7 days.' }),
+    fluticasonenasal: d('Fluticasone nasal spray', 'Flonase', '2 sprays each nostril once daily', { age: [[4, ''], [12, '1 spray each nostril once daily']], min: 4 }),
+    dextromethorphan: d('Dextromethorphan', 'Robitussin DM', '10 to 20 mg PO every 4 h (or 30 mg every 6 to 8 h) as needed for dry cough; max 120 mg in 24 h', null,
+      { warn: 'Not with MAOIs or SSRIs (serotonin syndrome). Not for children on this list.' }),
+    guaifenesin: d('Guaifenesin', 'Robitussin', '200 to 400 mg PO every 4 h as needed for chesty cough; max 2.4 g in 24 h', null),
+    honey: d('Honey', '', '10 mL (2 teaspoons) at bedtime as needed for cough', { age: [[1, ''], [6, '2.5 mL (½ teaspoon) at bedtime as needed for cough'], [12, '5 mL (1 teaspoon) at bedtime as needed for cough']] },
+      { warn: 'Never under 1 year (botulism).' }),
+    chlorhexidine: d('Chlorhexidine 0.2% mouthwash', 'Corsodyl', 'Rinse with 10 mL for 1 min twice daily; do not swallow', { same: true, min: 6 }),
+    nystatin: d('Nystatin oral suspension 100 000 units/mL', 'Mycostatin', '1 mL in the mouth 4 times a day after food for 7 days; continue 2 days after it clears', { same: true, min: 0.08 }),
+    aciclovircream: d('Aciclovir 5% cream', 'Zovirax', 'Apply to the cold sore 5 times a day for 5 days, starting at the first tingle', { same: true }),
+
+    // Stomach, joints, skin, genital (version 70)
+    famotidine: d('Famotidine', 'Pepcid', '20 mg PO every 12 h for up to 6 weeks', { kg: 0.5, max: 20, unit: 'mg', route: 'PO', freq: 'every 12 h', min: 1 }),
+    naproxen: d('Naproxen', 'Naprosyn', '500 mg PO every 12 h with food (gout: 750 mg first, then 250 mg every 8 h until settled)', null,
+      { cls: ['nsaid'], preg: 'avoid', warn: 'Avoid in suspected dengue, GI bleeding, kidney impairment and NSAID-sensitive asthma.' }),
+    colchicine: d('Colchicine', '', '500 mcg PO 2 to 4 times a day until pain settles or diarrhoea starts; max 6 mg per course', null,
+      { preg: 'avoid', warn: 'Reduce in kidney impairment. Interacts with clarithromycin and statins.' }),
+    terbinafinecream: d('Terbinafine 1% cream', 'Lamisil', 'Apply once to twice daily for 1 to 2 weeks (athlete’s foot, ringworm)', { same: true, min: 1 }),
+    ssd: d('Silver sulfadiazine 1% cream', 'Flamazine', 'Apply to the burn daily under a dressing (not on the face)', { same: true, min: 0.17 },
+      { cls: ['sulfa'], preg: 'Avoid near term.' }),
+    valaciclovirhsv: d('Valaciclovir (genital herpes)', 'Valtrex', '1 g PO every 12 h for 7 to 10 days (first episode); 500 mg every 12 h for 3 days (recurrence)', null),
     hepb: d('Hepatitis B vaccine', 'Engerix-B', '1 mL IM (20 mcg) now, then at 1 and 6 months if not immune',
       { text: '0.5 mL IM (10 mcg) now, then at 1 and 6 months if not immune' })
   };
@@ -268,6 +313,40 @@
   // First-line drugs for children, where they differ from adults.
   const CHILD_FIRST = { 'UTI / Dysuria': ['cefalexin', 'paracetamol'] };
 
+  // ---------- Drugs offered from the complaint and the symptoms ----------
+  // Matched against the presenting complaints as typed and the associated symptoms marked present,
+  // whatever presentation is chosen. Antibiotics are never first line here: tick them yourself.
+  // [title, pattern for the typed complaint, pattern for symptoms marked present (or null), drugs]
+  const SYMPTOMS = [
+    ['Sore throat', /sore throat|throat (pain|infection)|tonsil|pharyng|strep|quinsy|painful swallow/i, /^sore throat$|sore throat/i, ['paracetamol*', 'ibuprofen', 'benzydamine*', 'lozenge', 'penv', 'bpg', 'amoxthroat', 'azithrothroat', 'cefalexin']],
+    ['Ear pain or infection', /ear ?ache|ear (pain|infection|discharge)|otitis|otalgia|discharg\w* from (the |her |his )?ear/i, /^ear pain$/i, ['paracetamol*', 'ibuprofen', 'amoxaom', 'coamox', 'azithromycin', 'ciproear', 'otosporin']],
+    ['Ear wax', /\bwax|cerumen|blocked ear/i, null, ['olive']],
+    ['Blocked or runny nose, sinusitis', /sinus|blocked nose|runny nose|nasal congestion|coryza|rhinitis|catarrh|sneez/i, /rhinorrhoea|nasal congestion|sneezing|coryza/i, ['cetirizine', 'loratadine', 'saline', 'xylometazoline', 'fluticasonenasal', 'pseudoephedrine', 'amoxaom']],
+    ['Cough', /cough/i, /^cough$|^sputum production$/i, ['honey', 'dextromethorphan', 'guaifenesin']],
+    ['Wheeze', /wheez/i, /^wheeze$|wheeze/i, ['salbutamol']],
+    ['Mouth sores or thrush', /mouth (sore|ulcer)|ulcers? in (the )?mouth|oral thrush|thrush in (the )?mouth|cold sore|gingivitis|gum/i, /^mouth sores$/i, ['chlorhexidine', 'benzydamine', 'nystatin', 'aciclovircream']],
+    ['Toothache or dental abscess', /tooth|dental|teeth|gum swelling|abscess(ed)? tooth/i, null, ['ibuprofen*', 'paracetamol*', 'amoxicillin', 'metronidazole', 'chlorhexidine']],
+    ['Red sticky eye', /conjunctivitis|pink eye|sticky eye|eye discharge|discharge from (the )?eye/i, null, ['chloramphenicoleye']],
+    ['Heartburn or indigestion', /heartburn|indigestion|dyspepsia|reflux|gastritis|acidity/i, null, ['omeprazole*', 'antacid', 'famotidine']],
+    ['Nausea or vomiting', /nausea|vomit/i, /nausea|vomiting/i, ['ondansetron', 'dimenhydrinate', 'metoclopramide']],
+    ['Diarrhoea', /diarrh/i, /diarrh/i, ['ors*', 'zinc*', 'loperamide']],
+    ['Constipation', /constipat/i, /^constipation/i, ['lactulose', 'bisacodyl', 'senna']],
+    ['Period pain', /period pain|dysmenorr|menstrual (pain|cramp)/i, null, ['mefenamic', 'ibuprofen', 'hyoscine', 'paracetamol']],
+    ['Back, joint or muscle pain', /back pain|backache|joint pain|muscle|sprain|strain|neck pain|arthrit/i, /back pain|joint pain/i, ['paracetamol', 'ibuprofen', 'diclofenac', 'diclofenacgel', 'cyclobenzaprine', 'naproxen']],
+    ['Gout', /gout/i, null, ['naproxen', 'colchicine', 'paracetamol']],
+    ['Itch or allergic rash', /itch|hives|urticaria|allergic/i, /^itching$|vulval itching/i, ['cetirizine', 'loratadine', 'chlorphenamine', 'hydrocortisonecream', 'calamine']],
+    ['Fungal skin or vaginal thrush', /ringworm|tinea|athlete|fungal|thrush|yeast/i, /vulval itching/i, ['clotrimazolecream', 'terbinafinecream', 'fluconazole', 'clotrimazolepv']],
+    ['Scabies or lice', /scabies|lice/i, null, ['permethrin']],
+    ['Worms', /worm/i, null, ['albendazole']],
+    ['Minor burn', /\bburns?\b|scald/i, /^oral burns$/i, ['paracetamol*', 'ssd', 'tetanus']],
+    ['Wound or bite', /wound|lacerat|bite|cut\b|stab|puncture/i, /open wound|skin infection\/wound/i, ['tetanus', 'coamox', 'mupirocin', 'paracetamol']],
+    ['Genital sores', /genital (ulcer|sore|blister)|herpes/i, /genital ulcers/i, ['valaciclovirhsv']],
+    ['Fever', /fever|pyrexi|hot to touch/i, /^fever$/i, ['paracetamol*']],
+    ['Dizziness or vertigo', /dizz|vertigo|giddy/i, null, ['dimenhydrinate', 'betahistine', 'prochlorperazine']],
+    ['Headache', /headache|migraine/i, null, ['paracetamol*', 'ibuprofen', 'sumatriptan']]
+  ];
+  function complaintText() { return [...document.querySelectorAll('#pcs input')].map(e => e.value).join(' . '); }
+
   // ---------- The patient on the page ----------
   function patient() {
     const a = parseFloat($('age').value), unit = $('ageunit').value;
@@ -290,7 +369,8 @@
       sulfa: /sulfa|sulpha|co-?trimoxazole|bactrim|septrin/i.test(text),
       nsaid: /nsaid|ibuprofen|diclofenac|aspirin|voltaren/i.test(text)
     };
-    return { years, kg, child, cond, fever, preg, allergy, female: $('sex').value === 'Female' };
+    const present = Object.keys(sym).filter(k => sym[k] === 'present');
+    return { years, kg, child, cond, fever, preg, allergy, present, pc: complaintText(), female: $('sex').value === 'Female' };
   }
 
   // ---------- Dose for this patient ----------
@@ -335,21 +415,30 @@
   const removed = new Set();  // first-line drugs the clinician unticked
   const extra = new Set();    // drugs picked from the whole list
   const auto = () => $('rx-auto').checked;
-  function offered(cond) {
-    const list = (FOR[cond] || []).map(x => x.replace('*', ''));
-    return [...new Set([...list, ...extra])];
-  }
-  function firstLine(cond, P) {
-    if (P.child && CHILD_FIRST[cond]) return CHILD_FIRST[cond];
-    return (FOR[cond] || []).filter(x => x.endsWith('*')).map(x => x.slice(0, -1));
+  // Groups of drugs to offer: the presentation's own, then one per matching complaint or symptom, then any added by hand.
+  function groups(P) {
+    const out = [], seen = new Set();
+    const add = (title, list, firstIds) => {
+      const ids = list.map(x => x.replace('*', '')).filter(id => !seen.has(id));
+      ids.forEach(id => seen.add(id));
+      const first = new Set((firstIds || list.filter(x => x.endsWith('*')).map(x => x.slice(0, -1))).filter(id => ids.includes(id)));
+      if (ids.length) out.push({ title, ids, first });
+    };
+    add(P.cond, FOR[P.cond] || [], P.child && CHILD_FIRST[P.cond] ? CHILD_FIRST[P.cond] : null);
+    SYMPTOMS.forEach(([title, pcRe, symRe, list]) => {
+      const why = pcRe.test(P.pc) ? 'complaint' : symRe && P.present.some(n => symRe.test(n)) ? 'symptom' : '';
+      if (why) add(title + (why === 'complaint' ? ' (from the complaint)' : ' (symptom marked present)'), list);
+    });
+    add('Added from my list', [...extra]);
+    return out;
   }
   function included(P) {
-    const cond = P.cond, first = new Set(firstLine(cond, P)), ids = [];
-    offered(cond).forEach(id => {
+    const ids = [];
+    groups(P).forEach(g => g.ids.forEach(id => {
       const r = doseFor(id, P); if (!r.text) return;
-      const autoOn = auto() && first.has(id) && !removed.has(id) && !flags(id, P).length;
+      const autoOn = auto() && g.first.has(id) && !removed.has(id) && !flags(id, P).length;
       if (added.has(id) || autoOn) ids.push(id);
-    });
+    }));
     return ids;
   }
 
@@ -357,9 +446,9 @@
   function changed() { box.dispatchEvent(new Event('change', { bubbles: true })); }
   let last = '';
   function render() {
-    const P = patient(), cond = P.cond, ids = offered(cond), inc = new Set(included(P)), first = new Set(firstLine(cond, P));
-    const rows = ids.map(id => [id, doseFor(id, P), flags(id, P)]);
-    const sig = JSON.stringify([cond, P.child, P.kg, P.years, rows, [...inc], auto()]);
+    const P = patient(), cond = P.cond, gs = groups(P), inc = new Set(included(P));
+    const view = gs.map(g => [g.title, g.ids.map(id => [id, doseFor(id, P), flags(id, P), g.first.has(id)])]);
+    const sig = JSON.stringify([cond, P.child, P.kg, P.years, view, [...inc], auto()]);
     if (sig === last) return; last = sig;
     const focus = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.rx : null;
     box.replaceChildren();
@@ -368,21 +457,24 @@
       ? 'Child doses' + (P.kg ? ' for ' + num(P.kg) + ' kg' : ': enter the weight to work out mg/kg doses') + '.'
       : P.years == null ? 'Adult doses (enter the age for child doses).' : 'Adult doses.';
     box.append(who);
-    if (!ids.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = NONE[cond] || 'No drugs on the list for this presentation yet.'; box.append(p); }
-    rows.forEach(([id, r, fl]) => {
-      const g = DRUGS[id], row = document.createElement('div'); row.className = 'rx-row' + (inc.has(id) ? ' on' : '') + (r.text ? '' : ' off');
-      const l = document.createElement('label'); l.className = 'photo-check rx-tick';
-      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.rx = id; cb.checked = inc.has(id); cb.disabled = !r.text;
-      cb.onchange = () => {
-        if (cb.checked) { added.add(id); removed.delete(id); }
-        else { added.delete(id); if (first.has(id)) removed.add(id); }
-        changed(); render();
-      };
-      const name = document.createElement('span'); name.className = 'rx-name'; name.textContent = g.name + (g.brand ? ' (' + g.brand + ')' : '') + (first.has(id) ? ' · first line' : '') + (extra.has(id) && !(FOR[cond] || []).some(x => x.replace('*', '') === id) ? ' · added from list' : '');
-      l.append(cb, name); row.append(l);
-      const p = document.createElement('p'); p.className = 'rx-dose'; p.textContent = r.text ? r.text.slice((g.name + (g.brand ? ' (' + g.brand + ')' : '')).length).trim() : r.why; row.append(p);
-      fl.concat(g.warn ? [g.warn] : []).forEach((t, i) => { const w = document.createElement('p'); w.className = i < fl.length ? 'rx-flag' : 'rx-warn'; w.textContent = t; row.append(w); });
-      box.append(row);
+    if (!(FOR[cond] || []).length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = NONE[cond] || 'No drugs on the list for this presentation yet.'; box.append(p); }
+    view.forEach(([title, rows]) => {
+      const h = document.createElement('h3'); h.className = 'rx-group'; h.textContent = title; box.append(h);
+      rows.forEach(([id, r, fl, isFirst]) => {
+        const g = DRUGS[id], row = document.createElement('div'); row.className = 'rx-row' + (inc.has(id) ? ' on' : '') + (r.text ? '' : ' off');
+        const l = document.createElement('label'); l.className = 'photo-check rx-tick';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.rx = id; cb.checked = inc.has(id); cb.disabled = !r.text;
+        cb.onchange = () => {
+          if (cb.checked) { added.add(id); removed.delete(id); }
+          else { added.delete(id); if (isFirst) removed.add(id); }
+          changed(); render();
+        };
+        const name = document.createElement('span'); name.className = 'rx-name'; name.textContent = g.name + (g.brand ? ' (' + g.brand + ')' : '') + (isFirst ? ' · first line' : '');
+        l.append(cb, name); row.append(l);
+        const p = document.createElement('p'); p.className = 'rx-dose'; p.textContent = r.text ? r.text.slice((g.name + (g.brand ? ' (' + g.brand + ')' : '')).length).trim() : r.why; row.append(p);
+        fl.concat(g.warn ? [g.warn] : []).forEach((t, i) => { const w = document.createElement('p'); w.className = i < fl.length ? 'rx-flag' : 'rx-warn'; w.textContent = t; row.append(w); });
+        box.append(row);
+      });
     });
     const pick = $('rx-pick');
     if (pick.options.length <= 1) Object.keys(DRUGS).sort((a, b) => DRUGS[a].name.localeCompare(DRUGS[b].name)).forEach(id => pick.add(new Option(DRUGS[id].name + (DRUGS[id].brand ? ' (' + DRUGS[id].brand + ')' : ''), id)));
@@ -392,7 +484,7 @@
   window.edRxLines = () => { const P = patient(); return included(P).map(id => doseFor(id, P).text); };
   window.edRxClear = () => { added.clear(); removed.clear(); extra.clear(); $('rx-auto').checked = true; $('rx-weight').value = ''; last = ''; render(); };
   window.edRx = {
-    DRUGS, FOR, doseFor, patient,
+    DRUGS, FOR, SYMPTOMS, groups, doseFor, patient,
     dump: () => JSON.stringify({ a: [...added], r: [...removed], x: [...extra] }),
     load: j => { const o = JSON.parse(j || '{}'); [[added, o.a], [removed, o.r], [extra, o.x]].forEach(([s, v]) => { s.clear(); (v || []).forEach(x => s.add(x)); }); last = ''; render(); }
   };

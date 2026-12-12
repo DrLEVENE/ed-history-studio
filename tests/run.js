@@ -620,6 +620,19 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     await page.uncheck('#rx-auto'); await settle();
     p = await plan();
     check('Drug list: turning automatic off leaves only drugs ticked by hand', !/Paracetamol/.test(p) && /Amoxicillin/.test(p), p);
+    await page.check('#rx-auto');
+    const missingRx = await page.evaluate(() => edRx.SYMPTOMS.flatMap(t => t[3]).map(x => x.replace('*', '')).filter(id => !edRx.DRUGS[id]));
+    check('Drug list: every complaint and symptom group names drugs that exist', !missingRx.length, missingRx.join(', '));
+    await page.fill('#extra', ''); await page.selectOption('#condition', 'Fever'); await page.fill('#pc0', 'sore throat'); await page.fill('#age', '25'); await settle();
+    p = await plan();
+    check('Drug list: a sore throat typed as the complaint adds throat drugs (no antibiotic automatically)', /Benzydamine/.test(p) && !/penicillin|Amoxicillin/i.test(p) && /Sore throat \(from the complaint\)/.test(await page.textContent('#rx-out')), p);
+    await page.fill('#pc0', 'earache'); await page.fill('#age', '3'); await page.fill('#rx-weight', '14'); await settle();
+    await page.check('#rx-out input[data-rx=amoxaom]'); await settle();
+    p = await plan();
+    check('Drug list: earache in a child offers otitis media amoxicillin at 45 mg/kg twice daily', /Amoxicillin \(acute otitis media, sinusitis\) \(Amoxil\) 630 mg \(12.5 mL of 250 mg\/5 mL suspension\) PO every 12 h/.test(p), p);
+    await page.fill('#pc0', 'heartburn'); await page.fill('#age', '40'); await settle();
+    const heads = await page.$$eval('#rx-out .rx-group', h => h.map(e => e.textContent));
+    check('Drug list: heartburn offers heartburn drugs, not burn care', heads.includes('Heartburn or indigestion (from the complaint)') && !heads.some(h => /Minor burn/.test(h)), heads.join(' | '));
     await clear();
     check('Drug list: Clear encounter empties it and turns automatic back on', await page.isChecked('#rx-auto') && (await page.inputValue('#rx-weight')) === '' && !/Medications:/.test(await note()));
   }

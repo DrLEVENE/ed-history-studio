@@ -331,3 +331,4 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 #labs-card .reader-actions{margin:4px 0 14px}
 @media(min-width:851px){.appbar .secnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}.appbar .secnav::-webkit-scrollbar{display:none}.appbar .secnav button{flex:none}}
 @media(min-width:851px){.appbar .secnav{gap:0}.appbar .secnav button{padding-left:10px;padding-right:10px}.appbar{column-gap:12px}}
+.rx-group{font-size:14px;margin:14px 0 6px;color:var(--muted)}

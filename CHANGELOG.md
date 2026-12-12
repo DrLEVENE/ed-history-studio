@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 70 · 12 December 2026
+- My drug list now also follows the presenting complaint as typed and the symptoms marked present, whatever presentation is chosen. Each match gets its own group, for example "Sore throat (from the complaint)":
+  - Sore throat: paracetamol, ibuprofen, benzydamine (Difflam), lozenges (Strepsils), penicillin V, benzathine penicillin (Bicillin L-A), amoxicillin for 10 days, azithromycin for 5 days, cefalexin.
+  - Ear pain or infection: paracetamol, ibuprofen, amoxicillin for otitis media (45 mg/kg twice daily in children), Augmentin, azithromycin, Ciprodex and Otosporin drops; olive oil drops for wax.
+  - Also: blocked or runny nose and sinusitis (Otrivin, Flonase), cough (honey, Robitussin DM, guaifenesin), wheeze, mouth sores and oral thrush (chlorhexidine, nystatin, aciclovir cream), toothache, red sticky eye, heartburn (famotidine added), nausea, diarrhoea, constipation, period pain, back, joint or muscle pain (naproxen added), gout (colchicine), itch, fungal skin and thrush (terbinafine cream), scabies, worms, minor burns (Flamazine), wounds and bites, genital herpes, fever, dizziness and headache.
+  - Antibiotics are never added automatically from a complaint or symptom: tick them.
+- Tests: 135 checks.
+
 ## Version 69 · 12 December 2026
 - My drug list (Plan card): common medicines prescribed in private practice in Jamaica, with adult and paediatric doses and frequency (about 75 drugs, with the brand names used locally: Panadol, Voltaren, Augmentin, Gravol, Phenergan, Buscopan, Piriton, Flagyl and others).
   - Each presentation offers its own drugs. First-line ones (for example paracetamol for fever, nitrofurantoin for UTI, ORS and zinc for vomiting and diarrhoea, salbutamol and prednisolone for asthma, adrenaline and chlorphenamine for anaphylaxis) go into PLAN automatically under "Medications:". Untick to remove; tick others to add; "Add any drug from my list" adds a drug not offered for that presentation. Automatic adding can be switched off.
