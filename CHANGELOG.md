@@ -1,13 +1,10 @@
 # Changelog
 
-## Version 71 · 12 December 2026
-- Quick triage card, below Observations (and "Triage" in the section menu): a five-level urgency with target times (1 Resuscitation, immediately; 2 Emergent, 15 min; 3 Urgent, 30 min; 4 Less urgent, 60 min; 5 Non-urgent, 120 min), in the style of CTAS.
-  - The most urgent of these sets the level: the observations already entered (SpO₂, HR, RR, SBP, temperature), AVPU, GCS, pain score (0–10), glucose (mmol/L or mg/dL), and one-tap findings grouped by level (for example airway compromised, shock or seizing now for level 1; chest pain that may be cardiac, new stroke signs, anaphylaxis, sepsis, overdose, suicidal, sexual assault or an infant under 3 months with fever for level 2).
-  - Children under 16: heart and respiratory rates are judged against the range for age; blood pressure is not used. Fever under 3 months is level 2; fever with abnormal vital signs in adults is level 2 (possible sepsis).
-  - Every reason is listed. The level can be changed, with a reason, and the note says so.
-  - A TRIAGE section opens the note (after time seen), with its own Copy section button. Synced between linked devices; cleared with Clear encounter.
-  - Thresholds are a bedside prompt and need local review.
-- Tests: 145 checks.
+## Version 72 · 12 December 2026
+- Quick triage removed at Dr Levene's request: the Triage card, its section-menu button, the TRIAGE section of the note and its Copy section button are gone. Everything else is as in version 70.
+
+## Version 71 · 12 December 2026 (withdrawn in version 72)
+- Quick triage card: a five-level CTAS-style urgency from the observations, AVPU, GCS, pain score, glucose and one-tap findings, with a TRIAGE section in the note.
 
 ## Version 70 · 12 December 2026
 - My drug list now also follows the presenting complaint as typed and the symptoms marked present, whatever presentation is chosen. Each match gets its own group, for example "Sore throat (from the complaint)":

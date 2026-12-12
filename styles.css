@@ -332,22 +332,3 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 @media(min-width:851px){.appbar .secnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}.appbar .secnav::-webkit-scrollbar{display:none}.appbar .secnav button{flex:none}}
 @media(min-width:851px){.appbar .secnav{gap:0}.appbar .secnav button{padding-left:10px;padding-right:10px}.appbar{column-gap:12px}}
 .rx-group{font-size:14px;margin:14px 0 6px;color:var(--muted)}
-.tri-fields{margin-bottom:12px}
-.tri-out{margin:0 0 14px}
-.tri-none{margin:0;padding:10px 12px;border:1px dashed var(--rule-strong);border-radius:10px;font-size:13.5px;color:var(--muted)}
-.tri-badge{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:12px 14px;border-radius:10px;border-left:6px solid;background:var(--paper)}
-.tri-badge strong{font-size:17px}
-.tri-badge span{font-size:14px;font-weight:600;color:var(--slate)}
-.tri-badge.tri-l1{border-color:#b3261e;background:#fdecea}
-.tri-badge.tri-l2{border-color:#c25e00;background:#fff1e3}
-.tri-badge.tri-l3{border-color:#a68000;background:#fff8dc}
-.tri-badge.tri-l4{border-color:#2e7d32;background:#e9f5ea}
-.tri-badge.tri-l5{border-color:#1f5fa8;background:#e8f0fa}
-.tri-why{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.45}
-.tri-group{border:1px solid var(--rule);border-left:4px solid;border-radius:10px;margin:0 0 10px;padding:6px 12px 10px}
-.tri-group legend{font-weight:700;font-size:13.5px;padding:0 6px}
-.tri-group.tri-l1{border-left-color:#b3261e}
-.tri-group.tri-l2{border-left-color:#c25e00}
-.tri-group.tri-l3{border-left-color:#a68000}
-.tri-group.tri-l4{border-left-color:#2e7d32}
-.tri-group.tri-l5{border-left-color:#1f5fa8}

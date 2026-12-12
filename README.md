@@ -10,7 +10,6 @@ Live site: https://drlevene.github.io/ed-history-studio/
 - The Investigations card reads blood results from a photo, a pasted screenshot or pasted text, on the device, and flags results outside the range.
 - Diagnosis support ranks the three most likely diagnoses for the presentation, plus must-not-miss diagnoses, from rules on the device (`dx.js`) using the findings recorded. No AI is used and nothing is sent. Only diagnoses the doctor ticks go into the note.
 - The Scores card has 11 published scores (NEWS2, qSOFA, GCS, HEART, Wells PE, PERC, Wells DVT, CURB-65, McIsaac, Glasgow-Blatchford, 4AT). The definitions are in `scores.js`, each with its source.
-- Quick triage: a five-level urgency (CTAS-style) from the observations, conscious level, pain, glucose and one-tap findings, with every reason shown and a TRIAGE line in the note (`triage.js`).
 - My drug list (`meds.js`): common medicines for private practice in Jamaica, with adult and paediatric doses. Drugs for the presentation are offered in the Plan card; first-line ones go into the plan automatically, child doses are worked out from the weight, and allergy, pregnancy and dengue flags stop automatic adding. Check every order before signing.
 - No build step. Edit `app.js` (content and behaviour), `scores.js` (scores), `photo.js` (photo reading), `labs.js` (lab results), `dx.js` (diagnosis rules), `meds.js` (drug list) and `styles.css` (appearance).
 - Automated checks: `npm install`, then `npm test`. They run on GitHub for every push.
