@@ -183,7 +183,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('Observations survive switching presentation', (await page.inputValue('#e1-v-hr')) === '120' && /HR 120 \/min/.test(await note()));
   await page.click('#timenow');
   await settle();
-  check('Time seen is added to the note when set', /^TIME SEEN: \d\d:\d\d\n\nPC:/.test(await note()), (await note()).slice(0, 40));
+  check('Time seen is added to the note when set', /^TIME SEEN: \d\d:\d\d\n\n(TRIAGE:\n[^\n]+\n\n)?PC:/.test(await note()), (await note()).slice(0, 40));
   const hpcOnly = await page.evaluate(() => noteSection(document.getElementById('output').value, 'HPC')?.body || '');
   check('Copy section picks out just that section', hpcOnly.length > 0 && !/PC:|EXAMINATION:|TIME SEEN/.test(hpcOnly), hpcOnly.slice(0, 60));
   await page.uncheck('#rx-auto'); await settle();   // first-line drugs would otherwise fill the plan (version 69)
@@ -635,6 +635,34 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Drug list: heartburn offers heartburn drugs, not burn care', heads.includes('Heartburn or indigestion (from the complaint)') && !heads.some(h => /Minor burn/.test(h)), heads.join(' | '));
     await clear();
     check('Drug list: Clear encounter empties it and turns automatic back on', await page.isChecked('#rx-auto') && (await page.inputValue('#rx-weight')) === '' && !/Medications:/.test(await note()));
+  }
+
+  // Quick triage (version 71)
+  {
+    await clear();
+    const tri = async () => (((await note()).split('TRIAGE:\n')[1] || '').split('\n')[0]);
+    const pick = (sel, v) => page.evaluate(([sel, v]) => { const e = document.querySelector(sel); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
+    await page.selectOption('#condition', 'Chest pain'); await page.fill('#pc0', 'chest pain'); await page.fill('#age', '58'); await settle();
+    check('Triage: no level until something abnormal or a finding is recorded', !/TRIAGE:/.test(await note()) && /No level yet/.test(await page.textContent('#tri-out')));
+    await page.fill('#e1-v-hr', '118'); await page.fill('#e1-v-spo2', '93'); await settle();
+    check('Triage: abnormal observations set the level, with reasons', (await tri()) === 'Level 3 – Urgent (to be seen within 30 min). Based on: SpO₂ 93%; HR 118/min.', await tri());
+    await pick('#tri-pain', '8'); await page.click('label:has(#tri-f2-0)'); await settle();
+    check('Triage: the most urgent finding wins', /^Level 2 – Emergent \(to be seen within 15 min\)\. Based on: Chest pain that may be cardiac; severe pain 8\/10; SpO₂ 93%; HR 118\/min\.$/.test(await tri()), await tri());
+    await page.fill('#e1-v-sbp', '75'); await settle();
+    check('Triage: shock-range blood pressure makes it level 1', /^Level 1 – Resuscitation/.test(await tri()) && /SBP 75 mmHg/.test(await tri()), await tri());
+    await page.fill('#e1-v-sbp', ''); await page.selectOption('#tri-override', '1'); await page.fill('#tri-why', 'ST elevation on ECG'); await settle();
+    check('Triage: a changed level is recorded with the reason', /^Level 1 – Resuscitation.*Changed by the clinician from level 2: ST elevation on ECG\.$/.test(await tri()), await tri());
+    const triSec = await page.evaluate(() => noteSection(document.getElementById('output').value, 'TRIAGE')?.body || '');
+    check('Triage: Copy section has a Triage button that picks out just the triage', (await page.$('.copyparts button[data-part="TRIAGE"]')) && /^Level 1/.test(triSec) && !/PC:/.test(triSec), triSec);
+    await clear();
+    await page.selectOption('#condition', 'Fever'); await page.fill('#pc0', 'fever'); await page.fill('#age', '2'); await page.fill('#e1-v-hr', '175'); await page.fill('#e1-v-temp', '38.6'); await settle();
+    check('Triage: children are judged against heart-rate ranges for age', /^Level 2 – Emergent.*HR 175\/min \(abnormal for age\)/.test(await tri()), await tri());
+    await page.fill('#age', '6'); await pick('#ageunit', 'weeks'); await page.fill('#e1-v-hr', '150'); await settle();
+    check('Triage: fever under 3 months is level 2', /^Level 2 – Emergent.*fever 38\.6 °C under 3 months/.test(await tri()), await tri());
+    await page.fill('#tri-glu', '45'); await pick('#tri-gluunit', 'mg/dL'); await settle();
+    check('Triage: glucose in mg/dL is converted (45 mg/dL is low)', /glucose 45 mg\/dL/.test(await tri()), await tri());
+    await clear();
+    check('Triage: Clear encounter empties it', !(await page.isChecked('#tri-f2-0')) && (await page.inputValue('#tri-pain')) === '' && /No level yet/.test(await page.textContent('#tri-out')));
   }
 
   check('No script errors', errors.length === 0, errors.join(' | '));
