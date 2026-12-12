@@ -186,8 +186,10 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('Time seen is added to the note when set', /^TIME SEEN: \d\d:\d\d\n\nPC:/.test(await note()), (await note()).slice(0, 40));
   const hpcOnly = await page.evaluate(() => noteSection(document.getElementById('output').value, 'HPC')?.body || '');
   check('Copy section picks out just that section', hpcOnly.length > 0 && !/PC:|EXAMINATION:|TIME SEEN/.test(hpcOnly), hpcOnly.slice(0, 60));
+  await page.uncheck('#rx-auto'); await settle();   // first-line drugs would otherwise fill the plan (version 69)
   await page.click('.copyparts button[data-part="PLAN"]');
   check('Copying a missing section says so', /no Plan section/.test(await status()), await status());
+  await page.check('#rx-auto'); await settle();
   await page.click('#quicknormal');
   await settle();
   const prompts = await page.evaluate(() => [...document.querySelectorAll('#quicknormal-check li')].map(l => l.textContent));
@@ -587,6 +589,39 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Link devices: unlinking stops it on that device', (await ph.$eval('#sync-btn', e => e.dataset.state)) === 'off' && !(await ph.evaluate(() => localStorage.getItem('ed-link'))));
     check('Link devices: no script errors', sErr.length === 0, sErr.join(' | '));
     await ctx.close(); srv.close();
+  }
+
+  // My drug list (version 69)
+  {
+    await page.goto(PAGE); await settle();
+    const map = await page.evaluate(() => { const names = [...document.querySelectorAll('#condition option')].map(o => o.value); const F = edRx.FOR; return { missing: names.filter(n => !(n in F)), extra: Object.keys(F).filter(k => !names.includes(k)), bad: Object.values(F).flat().map(x => x.replace('*', '')).filter(id => !edRx.DRUGS[id]) }; });
+    check('Drug list: every presentation has an entry and every drug exists', !map.missing.length && !map.extra.length && !map.bad.length, JSON.stringify(map));
+    const plan = async () => ((await note()).split('PLAN:')[1] || '');
+    await page.selectOption('#condition', 'UTI / Dysuria'); await page.fill('#pc0', 'dysuria'); await page.fill('#age', '34'); await settle();
+    check('Drug list: first-line adult drug enters the plan automatically', /Medications:\n- Nitrofurantoin MR \(Macrobid\) 100 mg PO every 12 h/.test(await plan()), await plan());
+    await page.uncheck('#rx-out input[data-rx=nitrofurantoin]'); await page.check('#rx-out input[data-rx=phenazopyridine]'); await settle();
+    let p = await plan();
+    check('Drug list: unticking removes a drug, ticking adds one', !/Nitrofurantoin/.test(p) && /Phenazopyridine/.test(p), p);
+    await page.fill('#age', '4'); await settle();
+    p = await plan();
+    check('Drug list: a child gets no mg/kg dose until the weight is entered', !/Cefalexin|Nitrofurantoin/.test(p) && await page.isDisabled('#rx-out input[data-rx=cefalexin]'), p);
+    await page.fill('#rx-weight', '16'); await settle();
+    p = await plan();
+    check('Drug list: child dose = mg/kg × weight, with the volume', /Cefalexin \(Keflex\) 200 mg \(4 mL of 250 mg\/5 mL suspension\)/.test(p) && /Paracetamol \(Panadol, Tylenol\) 240 mg \(10 mL of 120 mg\/5 mL syrup\)/.test(p), p);
+    await page.fill('#rx-weight', '90'); await page.fill('#age', '11'); await settle();
+    p = await plan();
+    check('Drug list: child doses never exceed the adult maximum', /Paracetamol \(Panadol, Tylenol\) 1000 mg .*capped/.test(p), p);
+    await page.fill('#age', '30'); await page.fill('#rx-weight', ''); await page.selectOption('#condition', 'Fever'); await page.fill('#pc0', 'fever'); await settle();
+    await page.check('#rx-out input[data-rx=ibuprofen]'); await settle();
+    const flagged = await page.textContent('#rx-out');
+    check('Drug list: NSAIDs carry a dengue warning when fever is recorded', /avoid NSAIDs and aspirin until dengue is excluded/.test(flagged));
+    await page.selectOption('#condition', 'Cough / Cold / Flu'); await page.fill('#pc0', 'cough'); await page.fill('#extra', 'Allergic to penicillin (rash).'); await page.check('#rx-out input[data-rx=amoxicillin]').catch(() => {}); await settle();
+    check('Drug list: a penicillin mentioned in the history flags amoxicillin', /Penicillin mentioned in the history/.test(await page.textContent('#rx-out')));
+    await page.uncheck('#rx-auto'); await settle();
+    p = await plan();
+    check('Drug list: turning automatic off leaves only drugs ticked by hand', !/Paracetamol/.test(p) && /Amoxicillin/.test(p), p);
+    await clear();
+    check('Drug list: Clear encounter empties it and turns automatic back on', await page.isChecked('#rx-auto') && (await page.inputValue('#rx-weight')) === '' && !/Medications:/.test(await note()));
   }
 
   check('No script errors', errors.length === 0, errors.join(' | '));

@@ -1,0 +1,406 @@
+// My drug list: Dr Levene's common medicines for private practice in Jamaica, with adult and paediatric doses.
+// Drugs for the chosen presentation are offered in the Plan card; first-line ones are added to the plan
+// automatically (when "Add first-line drugs automatically" is ticked) unless a flag below stops it.
+// Paediatric doses are worked out from the measured weight (mg/kg, capped at the adult maximum) or taken
+// from an age or weight band. Nothing is sent anywhere.
+//
+// To change the list, edit DRUGS (the doses) and FOR (which drugs each presentation offers; * = first line).
+// Every dose here needs checking against the current BNF / BNFc or local formulary before clinical use.
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const box = $('rx-out');
+  if (!box) return;
+
+  // ---------- The drug list ----------
+  // d(name, brand, adult, child, flags)
+  //   adult: the adult order, as it should read in the plan ('' = not for adults on this list)
+  //   child: null = not on this list for children
+  //          { kg, max, unit, conc: [amount, mL], form, route, freq, tail, min }  dose per kg, capped at max
+  //          { age: [[upTo, text], ...] } or { wt: [[upTo, text], ...] }      bands (years or kg, upper limit not included)
+  //          { same: true }  same as adult         min = youngest age in years
+  //   flags: cls (allergy groups: pen, ceph, sulfa, nsaid), preg ('avoid' or a caution), warn (always shown)
+  const d = (name, brand, adult, child, f) => Object.assign({ name, brand, adult, child }, f || {});
+  const DRUGS = {
+    // Pain and fever
+    paracetamol: d('Paracetamol', 'Panadol, Tylenol', '1 g PO every 6 h as needed for pain or fever; max 4 g in 24 h (max 15 mg/kg per dose if under 50 kg; max 2 g in 24 h in liver disease or heavy alcohol use)',
+      { kg: 15, max: 1000, unit: 'mg', conc: [120, 5], form: '120 mg/5 mL syrup', route: 'PO', freq: 'every 6 h as needed for pain or fever', tail: 'max 4 doses in 24 h' }),
+    ibuprofen: d('Ibuprofen', 'Advil, Motrin, Brufen', '400 mg PO every 8 h with food as needed; max 1.2 g in 24 h',
+      { kg: 10, max: 400, unit: 'mg', conc: [100, 5], form: '100 mg/5 mL suspension', route: 'PO', freq: 'every 8 h with food as needed', tail: 'from 3 months and over 5 kg', min: 0.25 },
+      { cls: ['nsaid'], preg: 'avoid', warn: 'Avoid in suspected dengue, GI bleeding or ulcer, kidney impairment, dehydration and NSAID-sensitive asthma.' }),
+    diclofenac: d('Diclofenac', 'Voltaren, Cataflam', '50 mg PO every 8 h with food for up to 5 days; max 150 mg in 24 h', null,
+      { cls: ['nsaid'], preg: 'avoid', warn: 'Avoid in suspected dengue, GI bleeding or ulcer, kidney impairment, heart disease and NSAID-sensitive asthma.' }),
+    diclofenacim: d('Diclofenac injection', 'Voltaren', '75 mg deep IM (gluteal) once; max 150 mg in 24 h including oral doses', null,
+      { cls: ['nsaid'], preg: 'avoid', warn: 'Avoid in suspected dengue, GI bleeding, kidney impairment and NSAID-sensitive asthma.' }),
+    ketorolac: d('Ketorolac', 'Toradol', '30 mg IM once (15 mg if 65 or over, under 50 kg or kidney impairment)', null,
+      { cls: ['nsaid'], preg: 'avoid', warn: 'Avoid in suspected dengue, GI bleeding, kidney impairment and NSAID-sensitive asthma.' }),
+    diclofenacgel: d('Diclofenac gel 1%', 'Voltaren Emulgel', 'Apply thinly to the painful area 3 to 4 times a day for up to 2 weeks', { same: true, min: 14 }, { cls: ['nsaid'] }),
+    tramadol: d('Tramadol', 'Tramal', '50 mg PO every 6 h as needed for severe pain, may increase to 100 mg; max 400 mg in 24 h (300 mg if over 75); 3 to 5 days', null,
+      { preg: 'avoid', warn: 'Drowsiness; no driving. Lowers the seizure threshold; serotonin syndrome with SSRIs. Constipation.' }),
+    cyclobenzaprine: d('Cyclobenzaprine', 'Flexeril', '5 to 10 mg PO every 8 h as needed for muscle spasm; up to 7 days', null,
+      { warn: 'Drowsiness; no driving or alcohol. Avoid in the elderly, heart block, recent MI and with MAOIs.' }),
+    hyoscine: d('Hyoscine butylbromide', 'Buscopan', '20 mg PO every 6 h as needed for cramps; max 80 mg in 24 h (or 20 mg IM/IV once)',
+      { age: [[6, ''], [12, '10 mg PO every 8 h as needed for cramps']], min: 6 },
+      { warn: 'Avoid in glaucoma, myasthenia, urinary retention and tachyarrhythmia.' }),
+    mefenamic: d('Mefenamic acid', 'Ponstan', '500 mg PO every 8 h with food for up to 3 days (period pain or heavy bleeding)', null,
+      { cls: ['nsaid'], preg: 'avoid', warn: 'Avoid in suspected dengue, GI bleeding, kidney impairment and NSAID-sensitive asthma.' }),
+    tranexamic: d('Tranexamic acid', 'Cyklokapron', '1 g PO every 8 h for up to 4 days (heavy menstrual bleeding)', null,
+      { warn: 'Avoid with past or current VTE, and with combined hormonal contraception.' }),
+    sumatriptan: d('Sumatriptan', 'Imitrex', '50 mg PO at onset of migraine; may repeat once after 2 h if it returns; max 200 mg in 24 h (age 18 to 65)', null,
+      { warn: 'Not for ischaemic heart disease, uncontrolled hypertension, previous stroke or hemiplegic migraine.' }),
+
+    // Nausea, vomiting, dizziness
+    ondansetron: d('Ondansetron', 'Zofran', '4 to 8 mg PO or IV every 8 h as needed for nausea; max 24 mg in 24 h',
+      { kg: 0.15, max: 4, unit: 'mg', conc: [4, 5], form: '4 mg/5 mL syrup', route: 'PO or IV', freq: 'every 8 h as needed for vomiting', tail: 'from 6 months', min: 0.5 },
+      { warn: 'Can prolong QT; constipation.' }),
+    metoclopramide: d('Metoclopramide', 'Maxolon, Reglan', '10 mg PO, IM or IV every 8 h as needed; max 30 mg in 24 h, up to 5 days', null,
+      { warn: 'Dystonic reactions, especially in young women. Avoid in bowel obstruction and Parkinson’s disease.' }),
+    dimenhydrinate: d('Dimenhydrinate', 'Gravol', '50 mg PO or IM every 6 h as needed for nausea or vertigo; max 400 mg in 24 h',
+      { age: [[2, ''], [6, '12.5 to 25 mg PO every 6 to 8 h as needed; max 75 mg in 24 h'], [12, '25 to 50 mg PO every 6 to 8 h as needed; max 150 mg in 24 h']], min: 2 },
+      { warn: 'Drowsiness; no driving. Avoid in glaucoma and urinary retention.' }),
+    prochlorperazine: d('Prochlorperazine', 'Stemetil', '5 to 10 mg PO every 8 h as needed for vertigo or nausea (or 12.5 mg deep IM once); up to 3 days', null,
+      { warn: 'Drowsiness and dystonic reactions; caution in the elderly and in Parkinson’s disease.' }),
+    betahistine: d('Betahistine', 'Serc', '16 mg PO every 8 h with food (Ménière’s-type vertigo)', null,
+      { warn: 'Caution in asthma and peptic ulcer.' }),
+
+    // Stomach and bowel
+    omeprazole: d('Omeprazole', 'Losec', '20 mg PO once daily before breakfast for 4 weeks (40 mg daily for suspected ulcer)',
+      { wt: [[10, '5 mg PO once daily'], [20, '10 mg PO once daily'], [999, '20 mg PO once daily']] }),
+    pantoprazoleiv: d('Pantoprazole IV', 'Protonix', '40 mg IV (80 mg IV once if a bleeding ulcer is suspected; then per local protocol)', null),
+    antacid: d('Aluminium and magnesium hydroxide', 'Maalox, Gaviscon', '10 to 20 mL PO after meals and at bedtime as needed', null,
+      { warn: 'Take 2 h apart from other medicines (it blocks absorption of ciprofloxacin, doxycycline and iron).' }),
+    ors: d('Oral rehydration salts', 'ORS', '200 to 400 mL PO after each loose stool; drink to thirst',
+      { age: [[2, '50 to 100 mL PO after each loose stool, small frequent sips; continue breastfeeding'], [10, '100 to 200 mL PO after each loose stool, small frequent sips'], [18, '200 to 400 mL PO after each loose stool']] }),
+    zinc: d('Zinc sulfate', '', '', { age: [[0.5, '10 mg PO once daily for 10 to 14 days'], [5, '20 mg PO once daily for 10 to 14 days'], [18, '']] }, { warn: 'WHO: for children under 5 with diarrhoea.' }),
+    loperamide: d('Loperamide', 'Imodium', '4 mg PO first, then 2 mg after each loose stool; max 16 mg in 24 h, up to 2 days', null,
+      { warn: 'Not with bloody stool, high fever or suspected C. difficile.' }),
+    lactulose: d('Lactulose', 'Duphalac', '15 mL PO twice daily, adjusted to a soft stool',
+      { age: [[1, '2.5 mL PO twice daily'], [5, '2.5 to 5 mL PO twice daily'], [12, '5 to 10 mL PO twice daily']] }),
+    bisacodyl: d('Bisacodyl', 'Dulcolax', '5 to 10 mg PO at night as needed (or 10 mg suppository PR in the morning)', null,
+      { warn: 'Not in suspected bowel obstruction.' }),
+    senna: d('Senna', 'Senokot', '15 mg PO at night as needed', null, { warn: 'Not in suspected bowel obstruction.' }),
+    haemcream: d('Hydrocortisone and lidocaine rectal cream', 'Anusol-HC, Proctosedyl', 'Apply PR twice daily and after each bowel movement for up to 7 days', null),
+
+    // Antibiotics and anti-infectives
+    amoxicillin: d('Amoxicillin', 'Amoxil', '500 mg PO every 8 h for 5 days (1 g every 8 h for pneumonia)',
+      { kg: 25, max: 1000, unit: 'mg', conc: [250, 5], form: '250 mg/5 mL suspension', route: 'PO', freq: 'every 8 h', tail: 'for 5 days' },
+      { cls: ['pen'] }),
+    coamox: d('Amoxicillin–clavulanate', 'Augmentin', '625 mg PO every 8 h (or 1 g every 12 h) for 5 to 7 days',
+      { kg: 22.5, max: 875, unit: 'mg', conc: [400, 5], form: '400 mg/57 mg per 5 mL suspension (dose as amoxicillin)', route: 'PO', freq: 'every 12 h', tail: 'for 5 to 7 days' },
+      { cls: ['pen'] }),
+    azithromycin: d('Azithromycin', 'Zithromax', '500 mg PO once daily for 3 days',
+      { kg: 10, max: 500, unit: 'mg', conc: [200, 5], form: '200 mg/5 mL suspension', route: 'PO', freq: 'once daily', tail: 'for 3 days' },
+      { warn: 'Can prolong QT.' }),
+    azithrosti: d('Azithromycin (STI)', 'Zithromax', '1 g PO as a single dose', null),
+    cefalexin: d('Cefalexin', 'Keflex', '500 mg PO every 6 h for 5 to 7 days',
+      { kg: 12.5, max: 500, unit: 'mg', conc: [250, 5], form: '250 mg/5 mL suspension', route: 'PO', freq: 'every 6 h', tail: 'for 5 to 7 days' },
+      { cls: ['ceph'] }),
+    cefuroxime: d('Cefuroxime', 'Zinnat', '500 mg PO every 12 h for 5 to 7 days',
+      { kg: 15, max: 500, unit: 'mg', conc: [125, 5], form: '125 mg/5 mL suspension', route: 'PO', freq: 'every 12 h', tail: 'for 5 to 7 days; from 3 months', min: 0.25 },
+      { cls: ['ceph'] }),
+    ceftriaxone: d('Ceftriaxone', 'Rocephin', '1 to 2 g IV or IM once daily',
+      { kg: 50, max: 2000, unit: 'mg', route: 'IM or IV', freq: 'once daily' },
+      { cls: ['ceph'] }),
+    ceftriaxonesti: d('Ceftriaxone (gonorrhoea)', 'Rocephin', '500 mg IM as a single dose (1 g if 150 kg or more)', null, { cls: ['ceph'] }),
+    ciprofloxacin: d('Ciprofloxacin', 'Cipro', '500 mg PO every 12 h (3 days for cystitis, 7 days for pyelonephritis, 3 days for dysentery)', null,
+      { preg: 'avoid', warn: 'Tendon rupture, QT prolongation and C. difficile; avoid in under-18s and with antacids at the same time.' }),
+    nitrofurantoin: d('Nitrofurantoin MR', 'Macrobid', '100 mg PO every 12 h with food for 5 days', null,
+      { preg: 'Avoid at term (from 36 weeks).', warn: 'Avoid if eGFR under 45. Urine turns brown.' }),
+    cotrimoxazole: d('Co-trimoxazole', 'Bactrim, Septrin', '960 mg PO every 12 h (3 days for cystitis, 5 to 7 days for skin infection)', null,
+      { cls: ['sulfa'], preg: 'avoid', warn: 'Raises potassium; interacts with warfarin and methotrexate.' }),
+    metronidazole: d('Metronidazole', 'Flagyl', '500 mg PO every 12 h for 7 days (2 g once for trichomonas)',
+      { kg: 7.5, max: 400, unit: 'mg', conc: [200, 5], form: '200 mg/5 mL suspension', route: 'PO', freq: 'every 8 h', tail: 'for 7 days' },
+      { warn: 'No alcohol during and for 48 h after. Metallic taste.' }),
+    doxycycline: d('Doxycycline', 'Vibramycin', '100 mg PO every 12 h for 7 days, with water, sitting up', null,
+      { preg: 'avoid', warn: 'Not under 12 years. Photosensitivity; take apart from antacids and iron.' }),
+    clindamycin: d('Clindamycin', 'Dalacin C', '300 mg PO every 6 h for 5 to 7 days (penicillin allergy)',
+      { kg: 6, max: 450, unit: 'mg', route: 'PO', freq: 'every 6 h', tail: 'for 5 to 7 days' },
+      { warn: 'C. difficile diarrhoea.' }),
+    fluconazole: d('Fluconazole', 'Diflucan', '150 mg PO as a single dose', null, { preg: 'avoid' }),
+    clotrimazolepv: d('Clotrimazole vaginal', 'Canesten', '500 mg pessary PV at night once (or 2% cream PV at night for 3 nights)', null),
+    clotrimazolecream: d('Clotrimazole cream 1%', 'Canesten', 'Apply 2 to 3 times a day, continuing 2 weeks after the rash clears', { same: true }),
+    mupirocin: d('Mupirocin 2% ointment', 'Bactroban', 'Apply 3 times a day for 5 days', { same: true }),
+    fusidic: d('Fusidic acid 2% cream', 'Fucidin', 'Apply 3 times a day for 5 to 7 days', { same: true }),
+    valaciclovir: d('Valaciclovir', 'Valtrex', '1 g PO every 8 h for 7 days (shingles; best within 72 h of the rash)', null),
+    aciclovir: d('Aciclovir', 'Zovirax', '800 mg PO 5 times a day for 7 days (shingles)',
+      { kg: 20, max: 800, unit: 'mg', conc: [200, 5], form: '200 mg/5 mL suspension', route: 'PO', freq: '4 times a day', tail: 'for 5 days (chickenpox, within 24 h of the rash); from 2 years', min: 2 }),
+    permethrin: d('Permethrin 5% cream', 'Lyclear', 'Apply to the whole body from the neck down, wash off after 8 to 12 h; repeat in 7 days; treat close contacts',
+      { text: 'Apply to the whole body including scalp and face (not around the eyes and mouth), wash off after 8 to 12 h; repeat in 7 days; treat close contacts; from 2 months', min: 0.17 }),
+    chloramphenicoleye: d('Chloramphenicol 0.5% eye drops', 'Chloromycetin', '1 drop to the affected eye every 2 h for 2 days, then 4 times a day; 5 days in all', { same: true }),
+    ciproear: d('Ciprofloxacin–dexamethasone ear drops', 'Ciprodex', '4 drops to the affected ear twice daily for 7 days', { same: true, min: 0.5 }),
+    oseltamivir: d('Oseltamivir', 'Tamiflu', '75 mg PO every 12 h for 5 days (best within 48 h)',
+      { wt: [[15, '30 mg PO every 12 h for 5 days'], [23, '45 mg PO every 12 h for 5 days'], [40, '60 mg PO every 12 h for 5 days'], [999, '75 mg PO every 12 h for 5 days']], min: 1 }),
+    albendazole: d('Albendazole', 'Zentel', '400 mg PO as a single dose', { age: [[1, ''], [2, '200 mg PO as a single dose'], [18, '400 mg PO as a single dose']], min: 1 }, { preg: 'avoid' }),
+
+    // Allergy, itch, steroids
+    cetirizine: d('Cetirizine', 'Zyrtec', '10 mg PO once daily',
+      { age: [[2, ''], [6, '2.5 mg PO every 12 h (or 5 mg once daily)'], [12, '5 mg PO every 12 h (or 10 mg once daily)']], min: 2 }),
+    loratadine: d('Loratadine', 'Claritin', '10 mg PO once daily',
+      { wt: [[30, '5 mg PO once daily'], [999, '10 mg PO once daily']], min: 2 }),
+    chlorphenamine: d('Chlorphenamine', 'Piriton', '4 mg PO every 6 h as needed; max 24 mg in 24 h (or 10 mg IM or slow IV)',
+      { age: [[1, ''], [6, '1 mg PO every 6 h as needed; max 6 mg in 24 h'], [12, '2 mg PO every 6 h as needed; max 12 mg in 24 h']], min: 1 },
+      { warn: 'Drowsiness; no driving.' }),
+    diphenhydramine: d('Diphenhydramine', 'Benadryl', '25 to 50 mg PO, IM or IV every 6 h as needed; max 300 mg in 24 h',
+      { kg: 1, max: 50, unit: 'mg', conc: [12.5, 5], form: '12.5 mg/5 mL syrup', route: 'PO', freq: 'every 6 h as needed', tail: 'from 2 years', min: 2 },
+      { warn: 'Drowsiness; no driving. Caution in the elderly.' }),
+    promethazine: d('Promethazine', 'Phenergan', '25 mg PO at night (or 10 to 20 mg every 8 h) as needed for itch; 25 mg IM for nausea',
+      { age: [[2, ''], [5, '5 mg PO every 12 h (or 5 to 15 mg at night)'], [10, '5 to 10 mg PO every 12 h (or 10 to 25 mg at night)'], [12, '10 to 20 mg PO every 8 to 12 h (or 25 mg at night)']], min: 2 },
+      { warn: 'Never under 2 years (fatal breathing depression). Drowsiness.' }),
+    hydrocortisonecream: d('Hydrocortisone 1% cream', 'Cortaid', 'Apply thinly twice daily for up to 7 days; not on broken or infected skin', { same: true }),
+    calamine: d('Calamine lotion', '', 'Apply to itchy areas as needed', { same: true }),
+    prednisolone: d('Prednisolone', 'Prednesol', '40 to 50 mg PO once daily in the morning for 5 days',
+      { kg: 1, max: 40, unit: 'mg', conc: [5, 5], form: '5 mg/5 mL solution', route: 'PO', freq: 'once daily', tail: 'for 3 days' },
+      { warn: 'Raises blood glucose: check in diabetes.' }),
+    dexamethasone: d('Dexamethasone', 'Decadron', '8 mg PO or IM once',
+      { kg: 0.6, max: 16, unit: 'mg', route: 'PO', freq: 'once (asthma or croup; 0.15 mg/kg is enough for mild croup)' }),
+    hydrocortisoneiv: d('Hydrocortisone IV', 'Solu-Cortef', '200 mg IV or IM',
+      { age: [[0.5, '25 mg IV or IM'], [6, '50 mg IV or IM'], [12, '100 mg IV or IM']] }),
+    adrenaline: d('Adrenaline (epinephrine) 1 mg/mL', '1:1000', '0.5 mg (0.5 mL) IM into the anterolateral thigh; repeat after 5 min if no better',
+      { kg: 0.01, max: 0.5, unit: 'mg', conc: [1, 1], form: '1 mg/mL (1:1000)', route: 'IM (anterolateral thigh)', freq: 'once', tail: 'repeat after 5 min if no better' }),
+    epipen: d('Adrenaline auto-injector', 'EpiPen', '0.3 mg auto-injector: carry 2; use IM into the thigh for anaphylaxis, then call for help',
+      { wt: [[7.5, ''], [25, '0.15 mg auto-injector (EpiPen Jr): carry 2'], [999, '0.3 mg auto-injector: carry 2']] }),
+
+    // Breathing
+    oxygen: d('Oxygen', '', 'Titrate to SpO₂ 94 to 98% (88 to 92% if at risk of CO₂ retention)', { text: 'Titrate to SpO₂ 94 to 98%' }),
+    salbutamol: d('Salbutamol inhaler 100 mcg', 'Ventolin', '4 to 10 puffs via spacer every 20 min for the first hour, then 2 to 4 puffs every 4 to 6 h as needed',
+      { age: [[6, '2 to 6 puffs via spacer and mask every 20 min for the first hour, then 2 puffs every 4 h as needed'], [12, '4 to 10 puffs via spacer every 20 min for the first hour, then 2 to 4 puffs every 4 h as needed']] }),
+    salbutamolneb: d('Salbutamol nebuliser', 'Ventolin', '5 mg nebulised with oxygen; repeat every 20 min as needed',
+      { age: [[5, '2.5 mg nebulised with oxygen; repeat every 20 min as needed'], [12, '2.5 to 5 mg nebulised with oxygen; repeat every 20 min as needed']] }),
+    ipratropium: d('Ipratropium nebuliser', 'Atrovent', '500 mcg nebulised every 20 min for 3 doses',
+      { age: [[12, '250 mcg nebulised every 20 min for 3 doses']] }),
+    magnesium: d('Magnesium sulfate', '', '2 g IV over 20 min (severe asthma)',
+      { kg: 40, max: 2000, unit: 'mg', route: 'IV', freq: 'once over 20 min', tail: 'severe asthma' }),
+    saline: d('Sodium chloride 0.9% nasal drops', '', '2 to 3 drops each nostril as needed',
+      { text: '1 to 2 drops each nostril as needed, before feeds' }),
+    pseudoephedrine: d('Pseudoephedrine', 'Sudafed', '60 mg PO every 6 h as needed; max 240 mg in 24 h, up to 5 days', null,
+      { warn: 'Avoid in uncontrolled hypertension, heart disease and with MAOIs.' }),
+
+    // Heart, clots, neurology
+    aspirin: d('Aspirin', '', '300 mg PO chewed once', null,
+      { cls: ['nsaid'], warn: 'Not with active bleeding, suspected aortic dissection or suspected dengue. In stroke, only once CT has excluded bleeding.' }),
+    gtn: d('Glyceryl trinitrate (GTN)', 'Nitrostat', '400 mcg spray (or 0.5 mg tablet) SL; repeat every 5 min, max 3 doses, if systolic BP over 90', null,
+      { warn: 'Not with sildenafil or tadalafil in the last 24 to 48 h, hypotension or right ventricular infarct.' }),
+    enoxaparin: d('Enoxaparin', 'Clexane', '1 mg/kg SC every 12 h (or 1.5 mg/kg once daily)', null,
+      { warn: 'Reduce to once daily if CrCl under 30. Check platelets and bleeding risk.' }),
+    rivaroxaban: d('Rivaroxaban', 'Xarelto', '15 mg PO every 12 h with food for 21 days, then 20 mg once daily', null,
+      { preg: 'avoid', warn: 'Avoid if CrCl under 15; caution under 30.' }),
+    diazepam: d('Diazepam', 'Valium', '10 mg IV slowly (or 10 to 20 mg PR); may repeat once after 10 min',
+      { age: [[1, '5 mg PR; may repeat once after 10 min'], [12, '5 to 10 mg PR; may repeat once after 10 min'], [18, '10 to 20 mg PR; may repeat once after 10 min']] },
+      { warn: 'Watch breathing: have bag-valve-mask ready.' }),
+    midazolam: d('Midazolam (buccal)', 'Buccolam', '10 mg buccal; may repeat once after 10 min',
+      { kg: 0.3, max: 10, unit: 'mg', route: 'buccal', freq: 'once', tail: 'may repeat once after 10 min' },
+      { warn: 'Watch breathing: have bag-valve-mask ready.' }),
+    dextrose: d('Glucose 10% (hypoglycaemia)', '', '150 mL IV over 10 to 15 min (15 g); recheck glucose after 10 min',
+      { kg: 2, max: 150, unit: 'mL', route: 'IV', freq: 'over 5 to 10 min', tail: '0.2 g/kg; recheck glucose after 10 min' }),
+    thiamine: d('Thiamine', 'Pabrinex', '100 mg IV or IM before glucose (alcohol use or poor nutrition)', null),
+    haloperidol: d('Haloperidol', 'Haldol', '5 mg IM once for severe agitation; consider promethazine 25 to 50 mg IM with it', null,
+      { warn: 'Get an ECG (QT) when possible. Avoid in Parkinson’s and Lewy body dementia. Use 0.5 to 1 mg in the elderly.' }),
+    charcoal: d('Activated charcoal', '', '50 g PO within 1 h of a significant ingestion, only if the airway is protected',
+      { kg: 1, max: 50, unit: 'g', route: 'PO', freq: 'once', tail: 'within 1 h, only if the airway is protected' },
+      { warn: 'Not for iron, lithium, alcohols, acids or alkalis, or hydrocarbons.' }),
+    tetanus: d('Tetanus toxoid (Td)', '', '0.5 mL IM once if not boosted in the last 5 years (tetanus-prone wound) or 10 years (clean wound)',
+      { text: '0.5 mL IM (Td from 7 years; DTaP under 7) if the childhood schedule is not complete', min: 0.17 }),
+
+    // Urinary, sexual health
+    phenazopyridine: d('Phenazopyridine', 'Pyridium', '200 mg PO every 8 h after meals for 2 days', null,
+      { warn: 'Urine turns orange. Avoid in kidney impairment and G6PD deficiency.' }),
+    levonorgestrel: d('Levonorgestrel (emergency contraception)', 'Postinor', '1.5 mg PO as a single dose as soon as possible, within 72 h (3 mg if over 70 kg or BMI over 30)', null),
+    pep: d('HIV post-exposure prophylaxis', 'Tenofovir–emtricitabine + dolutegravir', 'Tenofovir disoproxil–emtricitabine 300/200 mg PO once daily plus dolutegravir 50 mg PO once daily for 28 days; start within 72 h', null,
+      { warn: 'Baseline HIV, hepatitis B and creatinine. Refer to the treatment site for follow-up.' }),
+    hepb: d('Hepatitis B vaccine', 'Engerix-B', '1 mL IM (20 mcg) now, then at 1 and 6 months if not immune',
+      { text: '0.5 mL IM (10 mcg) now, then at 1 and 6 months if not immune' })
+  };
+
+  // ---------- Which drugs each presentation offers (* = first line, added automatically) ----------
+  const FOR = {
+    'Acute abdomen — atraumatic': ['hyoscine*', 'paracetamol*', 'ondansetron', 'omeprazole', 'antacid', 'ketorolac', 'diclofenacim', 'tramadol', 'metoclopramide'],
+    'Acute abdomen — traumatic': ['paracetamol*', 'tramadol', 'ondansetron', 'tetanus'],
+    'Acute confusional state': ['dextrose', 'thiamine', 'paracetamol', 'haloperidol'],
+    'Anaphylaxis': ['adrenaline*', 'chlorphenamine*', 'oxygen', 'hydrocortisoneiv', 'salbutamolneb', 'diphenhydramine', 'prednisolone', 'cetirizine', 'epipen'],
+    'Asthma': ['salbutamol*', 'prednisolone*', 'salbutamolneb', 'ipratropium', 'oxygen', 'dexamethasone', 'magnesium'],
+    'Behavioural change': ['dextrose', 'thiamine', 'haloperidol', 'promethazine'],
+    'Breast lump': ['paracetamol', 'cefalexin', 'ibuprofen'],
+    'Chest pain': ['aspirin', 'gtn', 'paracetamol', 'omeprazole', 'antacid', 'oxygen'],
+    'Constipation': ['lactulose*', 'bisacodyl', 'senna', 'paracetamol'],
+    'Cough / Cold / Flu': ['paracetamol*', 'cetirizine', 'loratadine', 'saline', 'pseudoephedrine', 'oseltamivir', 'amoxicillin', 'azithromycin', 'coamox'],
+    'Decreased responsiveness — elderly': ['dextrose', 'thiamine', 'oxygen'],
+    'Dementia': ['paracetamol', 'lactulose'],
+    'Diabetic foot': ['coamox', 'clindamycin', 'cotrimoxazole', 'paracetamol', 'tetanus'],
+    'Difficulty swallowing': ['omeprazole', 'antacid', 'paracetamol'],
+    'Dizziness': ['dimenhydrinate*', 'betahistine', 'prochlorperazine', 'ondansetron'],
+    'DKA': [],
+    'Fall from height': ['paracetamol*', 'ibuprofen', 'tramadol', 'ondansetron', 'tetanus'],
+    'Fever': ['paracetamol*', 'ors', 'ibuprofen'],
+    'Foreign body': ['paracetamol', 'tetanus', 'chloramphenicoleye', 'ciproear'],
+    'Fracture': ['paracetamol*', 'ibuprofen', 'diclofenac', 'tramadol', 'tetanus'],
+    'Haematuria': ['paracetamol'],
+    'Hand swelling': ['cefalexin', 'coamox', 'clindamycin', 'paracetamol', 'ibuprofen', 'tetanus'],
+    'Headache': ['paracetamol*', 'ibuprofen', 'metoclopramide', 'sumatriptan', 'diclofenacim', 'prochlorperazine'],
+    'Hernia': ['paracetamol', 'lactulose'],
+    'Hypoxia': ['oxygen*', 'salbutamolneb', 'ipratropium', 'prednisolone'],
+    'Itching': ['cetirizine*', 'loratadine', 'chlorphenamine', 'promethazine', 'hydrocortisonecream', 'calamine', 'permethrin'],
+    'Leg swelling': ['paracetamol', 'cefalexin'],
+    'Motor vehicle / motorbike collision': ['paracetamol*', 'ibuprofen', 'tramadol', 'cyclobenzaprine', 'ondansetron', 'tetanus'],
+    'Pain and aches': ['paracetamol*', 'ibuprofen', 'diclofenac', 'diclofenacgel', 'cyclobenzaprine', 'tramadol'],
+    'Penile Discharge': ['ceftriaxonesti*', 'doxycycline*', 'azithrosti'],
+    'Physical assault': ['paracetamol*', 'ibuprofen', 'tramadol', 'tetanus'],
+    'PR Bleeding': ['lactulose', 'haemcream', 'paracetamol'],
+    'PV Bleeding': ['tranexamic', 'mefenamic', 'paracetamol'],
+    'PV Discharge': ['metronidazole', 'fluconazole', 'clotrimazolepv', 'ceftriaxonesti', 'doxycycline'],
+    'Rash': ['cetirizine', 'hydrocortisonecream', 'calamine', 'permethrin', 'clotrimazolecream', 'valaciclovir', 'aciclovir', 'fusidic'],
+    'Seizure': ['diazepam', 'midazolam', 'dextrose', 'paracetamol'],
+    'Sexual assault': ['levonorgestrel', 'ceftriaxonesti', 'doxycycline', 'metronidazole', 'pep', 'hepb', 'tetanus'],
+    'SOB / Shortness of breath': ['oxygen', 'salbutamolneb', 'ipratropium', 'prednisolone'],
+    'Surgical site infection': ['cefalexin*', 'coamox', 'clindamycin', 'cotrimoxazole', 'paracetamol*'],
+    'Suspected DVT': ['enoxaparin', 'rivaroxaban', 'paracetamol'],
+    'Suspected stroke': ['aspirin', 'dextrose'],
+    'Syncope': [],
+    'Toxic ingestion': ['charcoal'],
+    'Unwitnessed fall': ['paracetamol*', 'tetanus'],
+    'Upper GI bleed': ['pantoprazoleiv*', 'ondansetron'],
+    'UTI / Dysuria': ['nitrofurantoin*', 'cefalexin', 'ciprofloxacin', 'cotrimoxazole', 'phenazopyridine', 'paracetamol'],
+    'Vomiting & diarrhoea': ['ors*', 'zinc*', 'ondansetron', 'dimenhydrinate', 'loperamide', 'azithromycin', 'ciprofloxacin', 'paracetamol']
+  };
+  const NONE = {
+    'DKA': 'Follow the DKA protocol for fluids, insulin and potassium; none of these are on the drug list.',
+    'Syncope': 'No routine medicines for syncope on the drug list. Treat the cause found.'
+  };
+  // First-line drugs for children, where they differ from adults.
+  const CHILD_FIRST = { 'UTI / Dysuria': ['cefalexin', 'paracetamol'] };
+
+  // ---------- The patient on the page ----------
+  function patient() {
+    const a = parseFloat($('age').value), unit = $('ageunit').value;
+    const years = Number.isFinite(a) ? a / ({ years: 1, months: 12, weeks: 52.18, days: 365.25 }[unit] || 1) : null;
+    const w = parseFloat($('rx-weight').value);
+    const kg = Number.isFinite(w) && w > 0 ? w : null;
+    const child = years != null && (years < 12 || (years < 18 && kg != null && kg < 40));
+    const text = [...document.querySelectorAll('#intro input, #fields input, #fields textarea, #extra, #plan')]
+      .filter(e => e.type !== 'checkbox' && e.type !== 'hidden').map(e => e.value)
+      .concat([...document.querySelectorAll('#fields button[aria-pressed="true"], #fields label')].filter(e => e.tagName === 'BUTTON' || e.querySelector('input:checked')).map(e => e.textContent))
+      .join(' . ');
+    const sym = {}; document.querySelectorAll('#symptoms .rapid-row').forEach(r => { const n = r.querySelector('span'), st = r.querySelector('input[type=hidden]'); if (n && st) sym[n.textContent.trim()] = st.value; });
+    const temp = document.querySelector('#obs-slot [id$="-v-temp"]'), t = temp && temp.value !== '' ? Number(temp.value) : null;
+    const cond = $('condition').value;
+    const fever = cond === 'Fever' || Object.entries(sym).some(([k, v]) => /fever/i.test(k) && v === 'present') || (t != null && t >= 38);
+    const preg = /\bpregnan/i.test(text) && !/\b(not|denies|no)\s+(currently\s+)?pregnan|pregnancy (test )?(is )?negative|negative pregnancy|not pregnant/i.test(text);
+    const allergy = {
+      pen: /penicillin|amoxicillin|augmentin|\bpcn\b/i.test(text),
+      ceph: /cephalosporin|cefalexin|cephalexin|ceftriaxone|keflex/i.test(text),
+      sulfa: /sulfa|sulpha|co-?trimoxazole|bactrim|septrin/i.test(text),
+      nsaid: /nsaid|ibuprofen|diclofenac|aspirin|voltaren/i.test(text)
+    };
+    return { years, kg, child, cond, fever, preg, allergy, female: $('sex').value === 'Female' };
+  }
+
+  // ---------- Dose for this patient ----------
+  const num = x => { const r = x >= 100 ? Math.round(x / 5) * 5 : x >= 10 ? Math.round(x) : x >= 1 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100; return String(r); };
+  const vol = x => String(x >= 10 ? Math.round(x * 2) / 2 : x >= 1 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100);
+  function band(list, v) { for (const [upTo, text] of list) if (v < upTo) return text; return null; }
+  // Returns { text } (the order) or { why } (it cannot be offered as is).
+  function doseFor(id, P) {
+    const g = DRUGS[id], who = g.name + (g.brand ? ' (' + g.brand + ')' : '');
+    if (!P.child) {
+      if (!g.adult) return { why: 'Children only on this list.' };
+      return { text: who + ' ' + g.adult, adult: true };
+    }
+    const c = g.child;
+    if (!c) return { why: 'Not on the drug list for children.' };
+    if (c.min && P.years != null && P.years < c.min) return { why: 'Not on the list under ' + (c.min < 1 ? Math.round(c.min * 12) + ' months' : c.min + ' years') + '.' };
+    if (c.same) return { text: who + ' ' + g.adult };
+    if (c.text) return { text: who + ' ' + c.text };
+    if (c.age) { const t = band(c.age, P.years); return t ? { text: who + ' ' + t } : t === '' ? { why: 'Not on the list at this age.' } : { text: who + ' ' + g.adult }; }
+    if (c.wt) { if (P.kg == null) return { why: 'Enter the weight to choose the dose.', needKg: true }; const t = band(c.wt, P.kg); return t ? { text: who + ' ' + t } : { why: 'Not on the list at this weight.' }; }
+    if (P.kg == null) return { why: 'Enter the weight to work out ' + c.kg + ' ' + c.unit + '/kg.', needKg: true };
+    const raw = P.kg * c.kg, dose = Math.min(raw, c.max), capped = raw > c.max;
+    let s = who + ' ' + num(dose) + ' ' + c.unit;
+    if (c.conc) s += ' (' + vol(dose / c.conc[0] * c.conc[1]) + ' mL of ' + c.form + ')';
+    s += ' ' + c.route + ' ' + c.freq + (c.tail ? '; ' + c.tail : '');
+    s += ' [' + c.kg + ' ' + c.unit + '/kg × ' + num(P.kg) + ' kg' + (capped ? ', capped at the adult maximum of ' + c.max + ' ' + c.unit : '') + ']';
+    return { text: s };
+  }
+  // Reasons not to add a drug automatically (shown beside it; the clinician can still tick it).
+  function flags(id, P) {
+    const g = DRUGS[id], out = [];
+    const groupName = { pen: 'Penicillin', ceph: 'Cephalosporin', sulfa: 'Sulfonamide', nsaid: 'NSAID or aspirin' };
+    (g.cls || []).forEach(k => { if (P.allergy[k]) out.push(groupName[k] + ' mentioned in the history: check for allergy first.'); });
+    if ((g.cls || []).includes('ceph') && P.allergy.pen && !P.allergy.ceph) out.push('Penicillin mentioned: cross-reactivity is low, but avoid if the reaction was anaphylaxis.');
+    if ((g.cls || []).includes('nsaid') && P.fever) out.push('Fever recorded: avoid NSAIDs and aspirin until dengue is excluded.');
+    if (g.preg && P.preg) out.push(g.preg === 'avoid' ? 'Recorded as pregnant: avoid in pregnancy.' : 'Pregnancy: ' + g.preg);
+    return out;
+  }
+
+  // ---------- State ----------
+  const added = new Set();    // ticked by hand
+  const removed = new Set();  // first-line drugs the clinician unticked
+  const extra = new Set();    // drugs picked from the whole list
+  const auto = () => $('rx-auto').checked;
+  function offered(cond) {
+    const list = (FOR[cond] || []).map(x => x.replace('*', ''));
+    return [...new Set([...list, ...extra])];
+  }
+  function firstLine(cond, P) {
+    if (P.child && CHILD_FIRST[cond]) return CHILD_FIRST[cond];
+    return (FOR[cond] || []).filter(x => x.endsWith('*')).map(x => x.slice(0, -1));
+  }
+  function included(P) {
+    const cond = P.cond, first = new Set(firstLine(cond, P)), ids = [];
+    offered(cond).forEach(id => {
+      const r = doseFor(id, P); if (!r.text) return;
+      const autoOn = auto() && first.has(id) && !removed.has(id) && !flags(id, P).length;
+      if (added.has(id) || autoOn) ids.push(id);
+    });
+    return ids;
+  }
+
+  // ---------- Interface ----------
+  function changed() { box.dispatchEvent(new Event('change', { bubbles: true })); }
+  let last = '';
+  function render() {
+    const P = patient(), cond = P.cond, ids = offered(cond), inc = new Set(included(P)), first = new Set(firstLine(cond, P));
+    const rows = ids.map(id => [id, doseFor(id, P), flags(id, P)]);
+    const sig = JSON.stringify([cond, P.child, P.kg, P.years, rows, [...inc], auto()]);
+    if (sig === last) return; last = sig;
+    const focus = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.rx : null;
+    box.replaceChildren();
+    const who = document.createElement('p'); who.className = 'hint rx-who';
+    who.textContent = P.child
+      ? 'Child doses' + (P.kg ? ' for ' + num(P.kg) + ' kg' : ': enter the weight to work out mg/kg doses') + '.'
+      : P.years == null ? 'Adult doses (enter the age for child doses).' : 'Adult doses.';
+    box.append(who);
+    if (!ids.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = NONE[cond] || 'No drugs on the list for this presentation yet.'; box.append(p); }
+    rows.forEach(([id, r, fl]) => {
+      const g = DRUGS[id], row = document.createElement('div'); row.className = 'rx-row' + (inc.has(id) ? ' on' : '') + (r.text ? '' : ' off');
+      const l = document.createElement('label'); l.className = 'photo-check rx-tick';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.rx = id; cb.checked = inc.has(id); cb.disabled = !r.text;
+      cb.onchange = () => {
+        if (cb.checked) { added.add(id); removed.delete(id); }
+        else { added.delete(id); if (first.has(id)) removed.add(id); }
+        changed(); render();
+      };
+      const name = document.createElement('span'); name.className = 'rx-name'; name.textContent = g.name + (g.brand ? ' (' + g.brand + ')' : '') + (first.has(id) ? ' · first line' : '') + (extra.has(id) && !(FOR[cond] || []).some(x => x.replace('*', '') === id) ? ' · added from list' : '');
+      l.append(cb, name); row.append(l);
+      const p = document.createElement('p'); p.className = 'rx-dose'; p.textContent = r.text ? r.text.slice((g.name + (g.brand ? ' (' + g.brand + ')' : '')).length).trim() : r.why; row.append(p);
+      fl.concat(g.warn ? [g.warn] : []).forEach((t, i) => { const w = document.createElement('p'); w.className = i < fl.length ? 'rx-flag' : 'rx-warn'; w.textContent = t; row.append(w); });
+      box.append(row);
+    });
+    const pick = $('rx-pick');
+    if (pick.options.length <= 1) Object.keys(DRUGS).sort((a, b) => DRUGS[a].name.localeCompare(DRUGS[b].name)).forEach(id => pick.add(new Option(DRUGS[id].name + (DRUGS[id].brand ? ' (' + DRUGS[id].brand + ')' : ''), id)));
+    if (focus) { const e = box.querySelector('input[data-rx="' + CSS.escape(focus) + '"]'); if (e) e.focus(); }
+  }
+
+  window.edRxLines = () => { const P = patient(); return included(P).map(id => doseFor(id, P).text); };
+  window.edRxClear = () => { added.clear(); removed.clear(); extra.clear(); $('rx-auto').checked = true; $('rx-weight').value = ''; last = ''; render(); };
+  window.edRx = {
+    DRUGS, FOR, doseFor, patient,
+    dump: () => JSON.stringify({ a: [...added], r: [...removed], x: [...extra] }),
+    load: j => { const o = JSON.parse(j || '{}'); [[added, o.a], [removed, o.r], [extra, o.x]].forEach(([s, v]) => { s.clear(); (v || []).forEach(x => s.add(x)); }); last = ''; render(); }
+  };
+
+  $('rx-pick').onchange = () => { const id = $('rx-pick').value; if (!id) return; extra.add(id); added.add(id); removed.delete(id); $('rx-pick').value = ''; last = ''; render(); changed(); };
+  $('condition').addEventListener('change', () => { added.clear(); removed.clear(); extra.clear(); last = ''; later(); });
+  let q = false;
+  const later = () => { if (q) return; q = true; setTimeout(() => { q = false; render(); }, 120); };
+  ['input', 'change', 'click'].forEach(t => document.addEventListener(t, e => { if (!box.contains(e.target)) later(); }));
+  render();
+})();

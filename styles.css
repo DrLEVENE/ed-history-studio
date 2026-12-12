@@ -249,6 +249,17 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 .ai-mnm-row p{margin:0;font-size:13.5px}
 .ai-tick{margin-top:6px}
 .ai-stale{padding:10px 12px;border-left:3px solid var(--abn-on);background:var(--abn);border-radius:0 8px 8px 0;font-size:13.5px}
+.rx-top{margin-bottom:6px}
+.rx-who{margin:4px 0 10px}
+.rx-row{padding:8px 12px 10px;margin:0 0 8px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
+.rx-row.on{border-color:var(--teal)}
+.rx-row.off{opacity:.75}
+.rx-tick{min-width:0}
+.rx-name{font-weight:600}
+.rx-dose{margin:0 0 0 30px;font-size:13.5px;line-height:1.45}
+.rx-flag,.rx-warn{margin:4px 0 0 30px;font-size:12.5px;line-height:1.4}
+.rx-flag{padding:4px 8px;border-left:3px solid var(--abn-on);background:var(--abn);border-radius:0 6px 6px 0;font-weight:600}
+.rx-warn{color:var(--muted)}
 .labs-interp-box{margin-top:14px;padding:12px 14px;border-left:3px solid var(--teal);background:var(--tint);border-radius:0 10px 10px 0}
 .labs-interp-list{margin:6px 0 8px;padding-left:18px;font-size:14px;line-height:1.5}
 .labs-interp-box .hint:last-child{margin-bottom:0}

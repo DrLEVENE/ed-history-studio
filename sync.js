@@ -131,6 +131,7 @@
     if (window.edLabs && edLabs.dump) d.$labs = edLabs.dump();
     if (window.edScores && edScores.dump) d.$scores = edScores.dump();
     if (window.edDx && edDx.dump) d.$dx = edDx.dump();
+    if (window.edRx && edRx.dump) d.$rx = edRx.dump();
     try { d.$noteEdited = !!noteEdited; if (noteEdited) d.$note = $('output').value; } catch (e) { }
     return d;
   }
@@ -165,6 +166,7 @@
       if ('$labs' in d && window.edLabs && edLabs.load) edLabs.load(d.$labs);
       if ('$scores' in d && window.edScores && edScores.load) edScores.load(d.$scores);
       if ('$dx' in d && window.edDx && edDx.load) edDx.load(d.$dx);
+      if ('$rx' in d && window.edRx && edRx.load) edRx.load(d.$rx);
       try { refreshSymptoms(); refreshUI(); } catch (e) { }
       if (window.edYN) edYN.syncAll();
       if ('$noteEdited' in d) {

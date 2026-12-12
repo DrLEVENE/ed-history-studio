@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 69 · 12 December 2026
+- My drug list (Plan card): common medicines prescribed in private practice in Jamaica, with adult and paediatric doses and frequency (about 75 drugs, with the brand names used locally: Panadol, Voltaren, Augmentin, Gravol, Phenergan, Buscopan, Piriton, Flagyl and others).
+  - Each presentation offers its own drugs. First-line ones (for example paracetamol for fever, nitrofurantoin for UTI, ORS and zinc for vomiting and diarrhoea, salbutamol and prednisolone for asthma, adrenaline and chlorphenamine for anaphylaxis) go into PLAN automatically under "Medications:". Untick to remove; tick others to add; "Add any drug from my list" adds a drug not offered for that presentation. Automatic adding can be switched off.
+  - Children (under 12, or under 18 and under 40 kg): enter the measured weight and the dose is worked out in mg/kg with the volume of the usual syrup, never above the adult maximum; other drugs use age or weight bands. Drugs not on the list for children, or below their minimum age, are not offered.
+  - Safety flags stop a drug being added automatically (it can still be ticked): penicillin, cephalosporin, sulfonamide or NSAID mentioned in the history (check for allergy); fever recorded (avoid NSAIDs and aspirin until dengue is excluded); recorded as pregnant.
+  - The list is in meds.js (DRUGS for doses, FOR for each presentation) so it can be edited. Every dose needs checking against the current BNF/BNFc or local formulary.
+  - Synced between linked devices; cleared with Clear encounter.
+- Tests: 131 checks, including child mg/kg doses, the adult cap, and the allergy and dengue flags.
+
 ## Version 68 · 29 November 2026
 - Polish, same look (no new colours, fonts or layout):
   - Desktop header back on one row at every common width (it had wrapped to two since Link devices was added): 57 px instead of 103 px. Section menu spacing tightened; on narrower screens it scrolls sideways with a soft edge instead of wrapping.
