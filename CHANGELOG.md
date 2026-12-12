@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 73 · 12 December 2026
+- My drug list: 48 more drugs (161 in all), with adult and child doses.
+  - Antibiotics and anti-infectives: flucloxacillin or cloxacillin, clarithromycin, erythromycin (safe in pregnancy), levofloxacin, cefixime, tinidazole, mebendazole (Vermox), ivermectin (by weight band), tobramycin eye drops; cefuroxime now offered for ear infection.
+  - Pain: celecoxib, etoricoxib (Arcoxia), meloxicam, Norgesic, methocarbamol (Robaxin), Tylenol No. 3, morphine (0.1 mg/kg in children), naloxone, amitriptyline and gabapentin for nerve pain.
+  - Stomach: pantoprazole, domperidone (Motilium), simeticone, dicycloverine (Bentyl), Pepto-Bismol, normal saline IV bolus (10 mL/kg in children).
+  - Skin: Betnovate, ketoconazole (Nizoral), Selsun for tinea versicolor, Daktarin oral gel, benzoyl peroxide and adapalene for acne.
+  - Allergy and breathing: fexofenadine (Telfast), desloratadine (Aerius), hydroxyzine (Atarax), montelukast, beclometasone inhaler, ambroxol (Mucosolvan).
+  - Women's health and blood: norethisterone (Primolut N), ferrous sulfate, folic acid, tamsulosin.
+  - Blood pressure, diabetes and heart: amlodipine, losartan, hydrochlorothiazide, furosemide, clopidogrel, metformin, gliclazide (offered only, never added automatically).
+  - Nervous system: lorazepam (status epilepticus), meclizine, cinnarizine (Stugeron).
+- New complaint groups, from the typed complaint: sickle cell pain crisis, kidney stone, nerve pain, abdominal cramps or IBS, wind or bloating, heavy periods, anaemia, acne, anxiety, motion sickness, leptospirosis risk, raised blood pressure, high blood sugar, opioid overdose. Existing groups (sore throat, cough, itch, fungal skin, worms, back pain, gout and others) offer the new drugs too.
+- Tests: 137 checks, including every drug's dose at six ages and weights.
+
 ## Version 72 · 12 December 2026
 - Quick triage removed at Dr Levene's request: the Triage card, its section-menu button, the TRIAGE section of the note and its Copy section button are gone. Everything else is as in version 70.
 

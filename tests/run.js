@@ -633,6 +633,11 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     await page.fill('#pc0', 'heartburn'); await page.fill('#age', '40'); await settle();
     const heads = await page.$$eval('#rx-out .rx-group', h => h.map(e => e.textContent));
     check('Drug list: heartburn offers heartburn drugs, not burn care', heads.includes('Heartburn or indigestion (from the complaint)') && !heads.some(h => /Minor burn/.test(h)), heads.join(' | '));
+    const sweep = await page.evaluate(() => { const bad = []; const Ps = [{ child: false, years: 40, kg: 70 }, { child: true, years: 0.1, kg: 4 }, { child: true, years: 1.5, kg: 11 }, { child: true, years: 4, kg: 16 }, { child: true, years: 9, kg: 30 }, { child: true, years: 4, kg: null }]; for (const id in edRx.DRUGS) for (const P of Ps) { const x = edRx.doseFor(id, P); if ((!x.text && !x.why) || (x.text && /undefined|NaN/.test(x.text))) bad.push(id); } return { n: Object.keys(edRx.DRUGS).length, bad: [...new Set(bad)] }; });
+    check('Drug list: every drug (' + sweep.n + ') gives a dose or a reason at every age and weight tested', sweep.n >= 150 && !sweep.bad.length, sweep.bad.join(', '));
+    await page.fill('#pc0', 'sickle cell crisis'); await page.fill('#age', '9'); await page.fill('#rx-weight', '30'); await settle();
+    p = await plan();
+    check('Drug list: a sickle cell crisis typed as the complaint offers crisis drugs; morphine is weight-based for a child', /Sickle cell pain crisis \(from the complaint\)/.test(await page.textContent('#rx-out')) && /3 mg IV/.test(await page.locator('.rx-row', { has: page.locator('input[data-rx=morphine]') }).textContent()), p);
     await clear();
     check('Drug list: Clear encounter empties it and turns automatic back on', await page.isChecked('#rx-auto') && (await page.inputValue('#rx-weight')) === '' && !/Medications:/.test(await note()));
   }
