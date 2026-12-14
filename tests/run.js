@@ -147,7 +147,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   await page.selectOption('#condition', 'UTI / Dysuria');
   await page.evaluate(() => document.querySelectorAll('#normal-exam > details').forEach(d => (d.open = true)));
   for (const t of ['Right renal angle tenderness', 'Left renal angle tenderness', 'No renal angle tenderness'])
-    await page.locator('input[aria-label="Renal angles — ' + t + '"]').click({ force: true });
+    await page.locator('input[aria-label="Renal angles — ' + t + '"]').evaluate(e => e.click());   // the box itself is hidden behind its chip; a position click can land on a neighbour
   const angles = await page.evaluate(() => [...document.querySelectorAll('input[aria-label^="Renal angles —"]')].filter(e => e.checked).map(e => e.getAttribute('aria-label')));
   check('Conflicting findings are cleared (no renal angle tenderness clears both sides)', angles.length === 1 && /No renal/.test(angles[0]), angles.join(', '));
 
@@ -638,8 +638,14 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     await page.fill('#pc0', 'sickle cell crisis'); await page.fill('#age', '9'); await page.fill('#rx-weight', '30'); await settle();
     p = await plan();
     check('Drug list: a sickle cell crisis typed as the complaint offers crisis drugs; morphine is weight-based for a child', /Sickle cell pain crisis \(from the complaint\)/.test(await page.textContent('#rx-out')) && /3 mg IV/.test(await page.locator('.rx-row', { has: page.locator('input[data-rx=morphine]') }).textContent()), p);
+    // One patient, one weight: the drug list and the paediatric calculator never disagree.
+    await page.fill('#rx-weight', '18'); const w1 = await page.inputValue('#weight');
+    await page.evaluate(() => { const w = document.getElementById('weight'); w.value = '21'; w.dispatchEvent(new Event('input', { bubbles: true })); });
+    const w2 = await page.inputValue('#rx-weight');
+    check('Drug list: the weight is shared with the paediatric calculator both ways', w1 === '18' && w2 === '21', w1 + ' / ' + w2);
     await clear();
-    check('Drug list: Clear encounter empties it and turns automatic back on', await page.isChecked('#rx-auto') && (await page.inputValue('#rx-weight')) === '' && !/Medications:/.test(await note()));
+    const cAuto = await page.isChecked('#rx-auto'), cW = await page.inputValue('#rx-weight'), cNote = await note();
+    check('Drug list: Clear encounter empties it and turns automatic back on', cAuto && cW === '' && !/Medications:/.test(cNote), 'auto ' + cAuto + ', weight "' + cW + '", note: ' + (cNote.match(/Medications:.*/) || [''])[0]);
   }
 
   check('No script errors', errors.length === 0, errors.join(' | '));

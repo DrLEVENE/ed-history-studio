@@ -29,7 +29,9 @@ h2+.hint{margin-top:-8px}
 label{display:block;font-size:13px;font-weight:600;color:#2c4449}
 select,input,textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--rule-strong);border-radius:8px;background:#fff;color:var(--ink);transition:border-color .15s ease,box-shadow .15s ease}
 label input,label select,label textarea{margin-top:5px}
-input::placeholder,textarea::placeholder{color:#8a9b9e}
+input::placeholder,textarea::placeholder{color:#657a7e}
+::selection{background:var(--tint);color:var(--ink)}
+input,textarea{caret-color:var(--teal)}
 select:focus,input:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:0;box-shadow:0 0 0 4px rgba(14,107,98,.14)}
 input[type=number]{font-variant-numeric:tabular-nums}
 input[type=checkbox]{accent-color:var(--teal)}
@@ -79,8 +81,6 @@ select.chipped{display:none}
 .symptoms>button.wide{margin-top:12px}
 .symptoms label.symptom-check,label.symptom-check{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;font-weight:500}
 .symptom-check input{flex:none;width:19px;height:19px;margin:0}
-.symptom-state{padding:10px;border:1px solid var(--rule);border-radius:8px}
-.symptom-state select{width:100%;margin-top:7px}
 /* Examination */
 .exam-quick{min-width:0;padding:12px 0 2px;border-top:1px solid var(--rule)}
 .exam-quick>label:first-child{font-size:13.5px;color:var(--ink)}
@@ -189,7 +189,6 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 .score-num input{width:120px;flex:none}
 .score-num select{width:auto;flex:none}
 .score-from{font-size:12px;color:var(--muted);flex-basis:100%}
-.score-pts{font-weight:600;margin-left:4px;opacity:.8}
 .score-result{margin:4px 0 12px;padding:10px 12px;border-left:3px solid var(--teal);background:var(--tint);border-radius:0 8px 8px 0;font-size:14px;line-height:1.5}
 .score-result.incomplete{border-left-color:var(--abn-on);background:var(--abn)}
 .score-list{list-style:none;margin:6px 0 0;padding:0}
@@ -224,7 +223,6 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 .score-list li.waiting{color:var(--abn-on)}
 .score-list-actions{display:flex;gap:6px;flex:none}
 .score-checkhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
-.score-crit{margin-bottom:10px}
 /* Version 54: lab reader, paste, AI diagnosis support */
 .reader-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .paste-zone{margin-top:8px;min-height:56px;padding:14px;border:2px dashed var(--rule);border-radius:10px;color:var(--muted);font-size:14px;outline:none;caret-color:transparent}
@@ -241,7 +239,6 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 .dx-mnm-note{margin:8px 0 0;font-size:13px;color:var(--abn-on)}
 .ai-dx{padding:12px 14px;margin:0 0 10px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
 .ai-dx h3{font-size:15px;margin:0 0 6px}
-.ai-lk{font-size:12px;font-weight:600;color:var(--teal);white-space:nowrap}
 .ai-sub{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:6px}
 .ai-dx ul,.ai-list ul{margin:2px 0 0;padding-left:18px;font-size:13.5px;line-height:1.45}
 .ai-mnm{border-color:var(--abn-on)}

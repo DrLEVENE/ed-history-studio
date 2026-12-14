@@ -1,3 +1,12 @@
+## Version 74 · 14 December 2026
+- Audit with the Impeccable design checklist and the Ponytail code review (same look, nothing restyled):
+  - Safety: the drug list and the paediatric calculator each had their own "Measured weight (kg)" box, so two different weights could be entered for one patient. They are now one shared weight: typing in either fills the other.
+  - The paediatric switch lines up with its label like the other tick boxes, and is a full 44 px tap target (it was 23 px on desktop).
+  - Placeholder text in boxes is darker (contrast 4.5:1, was 2.9:1).
+  - Selected text and the typing cursor use the app's teal instead of the browser's default blue.
+  - Four style rules nothing used any more were removed (left over from the AI feature and older score and symptom layouts).
+- Tests: 138 checks. New: the shared weight. Fixed: the renal-angle check clicked hidden boxes by screen position and could hit a neighbouring chip on some screens; it now presses the box itself.
+
 ## Version 68 · 29 November 2026
 - Polish, same look (no new colours, fonts or layout):
   - Desktop header back on one row at every common width (it had wrapped to two since Link devices was added): 57 px instead of 103 px. Section menu spacing tightened; on narrower screens it scrolls sideways with a soft edge instead of wrapping.
