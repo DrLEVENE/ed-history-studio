@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 75 · 26 December 2026
+- Examination now opens with who was examined, where and how: an age band and sex, the area, the position and the chaperone. Examples: "Middle-aged male seen in Majors, lying on trolley. Chaperone present: Nurse Brown, RN." / "Young female seen in Minors, sitting in chair." / "Elderly male seen in Resus." Bands: young 18–39, middle-aged 40–64, elderly 65 and over; children are neonate, infant, child or adolescent. New chips in the General examination card: Seen in, Position when examined, Chaperone (present with name, offered and declined, not required). Body habitus and oxygen lines now read "He / She has…" instead of "The man has…".
+- Medico-legal record keeping (good practice, not legal advice):
+  - Date seen next to time seen (Now fills both); the note header reads "DATE / TIME SEEN: 26 December 2026, 14:05".
+  - New Record and sign-off card under Plan: your name, grade and registration number (kept on this device, never the patient's details), senior discussed with and when, the senior's advice, and safety-netting given and understood.
+  - Every note ends with "Documented by", "Written" (date and time) and a signature line. A note written more than an hour after the time seen is marked as a retrospective entry.
+  - Finalise note locks the note and stamps the time, your name and a check code (the first 12 characters of a SHA-256 hash of the note). Later changes go in a timed, signed addendum with its own code. Check codes recomputes every code: any changed word shows; pasting into another system (line endings, trailing spaces) does not.
+  - Wording check: "drunk", "uncooperative", "frequent flyer", "attention seeking", "NAD" and similar opinion words are flagged so you can describe what you saw or heard instead. You are also reminded when your name is missing.
+- Tests: 152 checks. New: age bands for both sexes and for children, chaperone wording, sign-off lines, clinician details kept on the device, wording flag, finalise and lock, copying a finalised note, addendum, and check codes catching a changed word.
+
 ## Version 74 · 14 December 2026
 - Audit with the Impeccable design checklist and the Ponytail code review (same look, nothing restyled):
   - Safety: the drug list and the paediatric calculator each had their own "Measured weight (kg)" box, so two different weights could be entered for one patient. They are now one shared weight: typing in either fills the other.

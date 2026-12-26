@@ -183,7 +183,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('Observations survive switching presentation', (await page.inputValue('#e1-v-hr')) === '120' && /HR 120 \/min/.test(await note()));
   await page.click('#timenow');
   await settle();
-  check('Time seen is added to the note when set', /^TIME SEEN: \d\d:\d\d\n\nPC:/.test(await note()), (await note()).slice(0, 40));
+  check('Time seen is added to the note when set', /^DATE \/ TIME SEEN: \d{1,2} [A-Z][a-z]+ \d{4}, \d\d:\d\d\n\nPC:/.test(await note()), (await note()).slice(0, 40));
   const hpcOnly = await page.evaluate(() => noteSection(document.getElementById('output').value, 'HPC')?.body || '');
   check('Copy section picks out just that section', hpcOnly.length > 0 && !/PC:|EXAMINATION:|TIME SEEN/.test(hpcOnly), hpcOnly.slice(0, 60));
   await page.uncheck('#rx-auto'); await settle();   // first-line drugs would otherwise fill the plan (version 69)
@@ -646,6 +646,60 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     await clear();
     const cAuto = await page.isChecked('#rx-auto'), cW = await page.inputValue('#rx-weight'), cNote = await note();
     check('Drug list: Clear encounter empties it and turns automatic back on', cAuto && cW === '' && !/Medications:/.test(cNote), 'auto ' + cAuto + ', weight "' + cW + '", note: ' + (cNote.match(/Medications:.*/) || [''])[0]);
+  }
+
+  // Version 75: examination opening line (age band, sex, where seen) and record / sign-off.
+  {
+    await clear();
+    const setSel = (id, v) => page.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]);
+    await page.selectOption('#condition', 'Chest pain');
+    await page.fill('#pc0', 'chest pain');
+    await setSel('sex', 'Male'); await page.fill('#age', '52'); await settle();
+    await setSel('exam-seenin', 'Majors'); await setSel('exam-position', 'Lying on trolley'); await settle();
+    let ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
+    check('Exam opens with age band, sex and where seen (middle-aged male)', ex === 'Middle-aged male seen in Majors, lying on trolley.', ex);
+    await page.fill('#age', '24'); await setSel('exam-chaperone', 'Present'); await page.fill('#exam-chaperone-name', 'Nurse Brown, RN'); await settle();
+    ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
+    check('Young adult band and chaperone are written', ex === 'Young male seen in Majors, lying on trolley. Chaperone present: Nurse Brown, RN.', ex);
+    await page.fill('#age', '78'); await setSel('sex', 'Female'); await settle();
+    ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
+    check('Elderly band works for a female patient', /^Elderly female seen in Majors/.test(ex), ex);
+    await setSel('ageunit', 'months'); await page.fill('#age', '8'); await settle();
+    ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
+    check('Children get infant / child terms, not young / elderly', /^Female infant seen in Majors/.test(ex), ex);
+
+    await page.fill('#rec-name', 'Dr Test Clinician'); await page.fill('#rec-grade', 'SHO'); await page.fill('#rec-reg', '1234');
+    await page.fill('#rec-senior', 'Dr Senior, consultant'); await page.fill('#rec-senior-time', '14:40');
+    await page.check('#rec-safetynet'); await page.fill('#rec-safetynet-details', 'return if pain worsens'); await settle();
+    let n = await note();
+    check('Sign-off: author, written time, senior discussion and safety-netting are in the note',
+      /Documented by: Dr Test Clinician, SHO, Reg\. no\. 1234/.test(n) && /\nWritten: \d{1,2} [A-Z][a-z]+ \d{4}, \d\d:\d\d/.test(n) && /Discussed with Dr Senior, consultant at 14:40\./.test(n) && /Safety-netting: return advice given \(return if pain worsens\)/.test(n), n.slice(-400));
+    const saved = await page.evaluate(() => localStorage.getItem('ed-clinician'));
+    check('Clinician details are kept on this device only', /Dr Test Clinician/.test(saved || ''), saved);
+
+    await page.fill('#extra', 'He appeared drunk on arrival.'); await settle();
+    check('Subjective wording is flagged for review', /Wording to review.*drunk/.test(await page.textContent('#status')), await page.textContent('#status'));
+    await page.fill('#extra', ''); await settle();
+
+    await page.click('#finalise'); await page.waitForTimeout(400);
+    n = await note();
+    const ro = await page.evaluate(() => document.getElementById('output').readOnly);
+    check('Finalise stamps a check code and locks the note', /\n— Finalised .* by Dr Test Clinician\. Check code [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}/.test(n) && ro, n.slice(-200));
+    await page.fill('#plan', 'Discharge'); await settle();
+    check('A finalised note is not rewritten by later entries', (await note()) === n);
+    await page.click('.copyparts button[data-part="EXAMINATION"]'); await page.waitForTimeout(200);
+    check('A finalised note can still be copied', /copied|Copy the selected/.test(await page.textContent('#status')), await page.textContent('#status'));
+    await page.click('#verify'); await page.waitForTimeout(300);
+    check('Check codes match an unchanged note', /matches/.test(await page.textContent('#status')), await page.textContent('#status'));
+    await page.fill('#addendum', 'Troponin result reviewed: normal.'); await page.click('#add-addendum'); await page.waitForTimeout(400);
+    const n2 = await note();
+    check('Addendum is timed, signed and given its own code', n2.startsWith(n) && /\n\nADDENDUM .*Dr Test Clinician, SHO, Reg\. no\. 1234:\nTroponin result reviewed: normal\.\n— Addendum signed .* Check code /.test(n2), n2.slice(-300));
+    const tampered = await page.evaluate(async t => (await window.edRecord.verify(t)).map(r => r.ok), n2.replace('chest pain', 'abdominal pain'));
+    const intact = await page.evaluate(async t => (await window.edRecord.verify(t)).map(r => r.ok), n2.replace(/\n/g, '  \r\n'));
+    check('Check codes catch a changed word and ignore line-ending changes', tampered.join() === 'false,false' && intact.every(Boolean) && intact.length === 2, tampered.join() + ' / ' + intact.join());
+    await clear();
+    check('Clear unlocks the note and keeps your name', !(await page.evaluate(() => document.getElementById('output').readOnly)) && (await page.inputValue('#rec-name')) === 'Dr Test Clinician' && (await page.inputValue('#rec-senior')) === '');
+    await page.evaluate(() => { localStorage.removeItem('ed-clinician'); ['rec-name','rec-grade','rec-reg'].forEach(i => document.getElementById(i).value = ''); });
   }
 
   check('No script errors', errors.length === 0, errors.join(' | '));
