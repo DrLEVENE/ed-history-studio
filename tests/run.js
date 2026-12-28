@@ -665,6 +665,18 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Drug list: Clear encounter empties it and turns automatic back on', cAuto && cW === '' && !/Medications:/.test(cNote), 'auto ' + cAuto + ', weight "' + cW + '", note: ' + (cNote.match(/Medications:.*/) || [''])[0]);
   }
 
+  // Version 78: "No known chronic illness" tick box.
+  {
+    await clear();
+    await page.fill('#pc0', 'chest pain'); await page.fill('#age', '40'); await page.fill('#comorb', 'HTN');
+    await page.check('#no-comorb'); await settle();
+    const n = await note();
+    check('No known chronic illness: written into the opening line and clears the typed history',
+      /40-year-old patient with no known chronic illness presents with chest pain/.test(n) && (await page.inputValue('#comorb')) === '' && await page.isDisabled('#comorb'), n.slice(0, 200));
+    await clear();
+    check('Clear unticks No known chronic illness', !(await page.isChecked('#no-comorb')) && !(await page.isDisabled('#comorb')));
+  }
+
   // Version 77: fish / chicken bone in the throat.
   {
     await clear();

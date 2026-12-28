@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 78 · 28 December 2026
+- "No known chronic illness" tick box under Chronic illnesses. Ticking it clears and greys out the text box, and the HPC opens "40-year-old man with no known chronic illness presents with…". Clear unticks it.
+- Tests: 160 checks.
+
 ## Version 77 · 28 December 2026
 - New complaint: Foreign body — fish / chicken bone in throat.
   - History: what was swallowed, what they were eating, time since swallowing, where the sharp feeling is, one-finger localisation, swallowing now, what was tried before arrival, previous episodes and oesophageal problems (including dentures), blood thinners, last ate and drank.

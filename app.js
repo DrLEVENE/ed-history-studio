@@ -318,8 +318,10 @@ async function copyNote(part){if(window.edRecord?.locked())noteStale=false;if(no
 $('copy').onclick=()=>copyNote();document.querySelectorAll('.copyparts button').forEach(b=>b.onclick=()=>copyNote(b.dataset.part));
 $('timenow').onclick=()=>{const d=new Date();$('dateseen').value=window.edRecord.isoDate(d);$('timeseen').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');$('timeseen').dispatchEvent(new Event('input',{bubbles:true}))};
 $('addpc').onclick=()=>{readPC();pcRows.push({complaint:'',duration:''});renderPC()};
-$('reset').onclick=()=>{if(!confirm('Clear this encounter, all presentation drafts and medication orders?'))return;drafts={};window.edScoresClear?.();window.edYNClear?.();window.edLabsClear?.();window.edDxClear?.();window.edRxClear?.();window.edRecordClear?.();obsValues={};$('timeseen').value='';$('dateseen').value=window.edRecord?window.edRecord.isoDate(new Date()):'';pcRows=[{complaint:'',duration:''}];medOrders=[];document.querySelectorAll('#how input').forEach(e=>e.checked=false);document.querySelectorAll('#intro input:not([type=checkbox]),#intro select,#plan,#weight,#medname,#route,#dose,#maxdose,#strengthmg,#strengthml,#frequency,#reference').forEach(e=>e.value='');$('ageunit').value='years';$('source').value='Patient';$('medlist').textContent='';$('doseout').textContent='';$('paeds').checked=false;$('verified').checked=false;$('medpanel').hidden=true;noteStale=false;noteEdited=false;encounterDirty=false;renderPC();renderForm();$('status').textContent='Encounter cleared.'};
+$('reset').onclick=()=>{if(!confirm('Clear this encounter, all presentation drafts and medication orders?'))return;drafts={};window.edScoresClear?.();window.edYNClear?.();window.edLabsClear?.();window.edDxClear?.();window.edRxClear?.();window.edRecordClear?.();obsValues={};$('timeseen').value='';$('dateseen').value=window.edRecord?window.edRecord.isoDate(new Date()):'';pcRows=[{complaint:'',duration:''}];medOrders=[];document.querySelectorAll('#how input').forEach(e=>e.checked=false);document.querySelectorAll('#intro input:not([type=checkbox]),#intro select,#plan,#weight,#medname,#route,#dose,#maxdose,#strengthmg,#strengthml,#frequency,#reference').forEach(e=>e.value='');$('ageunit').value='years';$('source').value='Patient';$('medlist').textContent='';$('doseout').textContent='';$('paeds').checked=false;$('no-comorb').checked=false;$('comorb').disabled=false;$('verified').checked=false;$('medpanel').hidden=true;noteStale=false;noteEdited=false;encounterDirty=false;renderPC();renderForm();$('status').textContent='Encounter cleared.'};
 $('paeds').onchange=()=>{$('medpanel').hidden=!$('paeds').checked};
+// "No known chronic illness" and a typed history cannot both be true.
+$('no-comorb').addEventListener('change',()=>{const on=$('no-comorb').checked;if(on)$('comorb').value='';$('comorb').disabled=on;$('comorb').placeholder=on?'No known chronic illness':'e.g. HTN, DM, asthma'});
 // One patient, one weight: the drug list and the paediatric calculator share it.
 ['weight','rx-weight'].forEach((id,i,ids)=>$(id).addEventListener('input',()=>{const o=$(ids[1-i]);if(o.value!==$(id).value){o.value=$(id).value;o.dispatchEvent(new Event('input',{bubbles:true}))}}));
 // Arithmetic only: dosing rules are entered by clinician, not supplied by this application.
@@ -353,13 +355,14 @@ function openingHistory(complaints) {
   const noun=adult && sex==='Male'?'man':adult && sex==='Female'?'woman':sex?sex.toLowerCase()+' patient':'patient';
   // Opens with the demographics: "64-year-old man presents with…".
   let subject=age?ageWords(age,unit)+' '+noun:sex?noun.charAt(0).toUpperCase()+noun.slice(1):'The patient';
-  const history=cleanClinical($('comorb').value);
+  const noHistory=$('no-comorb').checked, history=noHistory?'':cleanClinical($('comorb').value);
   if(history) subject+=' with a history of '+lowerClinicalStart(history);
+  else if(noHistory) subject+=' with no known chronic illness';
   const medications=cleanClinical($('regular-meds').value);
   if(medications) subject+=', maintained on '+medications+',';
   const reasons=complaints.map(row=>lowerClinicalStart(cleanClinical(row.complaint))+(row.duration?' for '+durationWords(row.duration):''));
   const sentences=[];
-  if(age||sex||history||medications||reasons.length) sentences.push(sentenceClinical(subject+(reasons.length?' presents with '+joinClinical(reasons):' presents for assessment')));
+  if(age||sex||history||noHistory||medications||reasons.length) sentences.push(sentenceClinical(subject+(reasons.length?' presents with '+joinClinical(reasons):' presents for assessment')));
   const adherence={'compliant with medications':'Medication adherence is reported as consistent','not compliant with medications':'The prescribed medications are reportedly not being taken','partially compliant with medications':'Medication adherence is reported as inconsistent','compliance uncertain':'Medication adherence is uncertain','not on regular medication':'The patient takes no regular medication'}[$('compliance').value];
   if(adherence) sentences.push(sentenceClinical(adherence));
   // States who gave the history and how, only from what was selected.

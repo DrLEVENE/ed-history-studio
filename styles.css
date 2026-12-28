@@ -330,3 +330,4 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 @media(min-width:851px){.appbar .secnav{gap:0}.appbar .secnav button{padding-left:10px;padding-right:10px}.appbar{column-gap:12px}}
 .rx-group{font-size:14px;margin:14px 0 6px;color:var(--muted)}
 #output.finalised{border-color:var(--teal);background:var(--tint)}
+#intro>.comorb-field{grid-column:1/-1}.comorb-field{display:flex;flex-direction:column;gap:6px}.comorb-field .comorb-none{margin:0;font-size:.92em}
