@@ -396,6 +396,7 @@
     'Fall from height': ['paracetamol*', 'ibuprofen', 'tramadol', 'ondansetron', 'tetanus', 'morphine'],
     'Fever': ['paracetamol*', 'ors', 'ibuprofen'],
     'Foreign body': ['paracetamol', 'tetanus', 'chloramphenicoleye', 'ciproear'],
+    'Foreign body — fish / chicken bone in throat': ['paracetamol'],
     'Fracture': ['paracetamol*', 'ibuprofen', 'diclofenac', 'tramadol', 'tetanus', 'codeinepara', 'morphine'],
     'Haematuria': ['paracetamol'],
     'Hand swelling': ['cefalexin', 'coamox', 'clindamycin', 'paracetamol', 'ibuprofen', 'tetanus', 'cloxacillin'],

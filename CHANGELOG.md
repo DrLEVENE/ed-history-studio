@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 77 · 28 December 2026
+- New complaint: Foreign body — fish / chicken bone in throat.
+  - History: what was swallowed, what they were eating, time since swallowing, where the sharp feeling is, one-finger localisation, swallowing now, what was tried before arrival, previous episodes and oesophageal problems (including dentures), blood thinners, last ate and drank.
+  - Symptoms (Y / N / N/A): foreign body sensation, sharp or painful swallowing, unable to swallow saliva, drooling, blood, voice change, noisy breathing, neck swelling, chest pain, pain between the shoulder blades, fever, crackling under the skin of the neck, and more.
+  - Examination: airway and voice; oropharynx with good light (tonsil, base of tongue, posterior wall, bone removed); neck (laryngeal tenderness, swelling, surgical emphysema); chest and abdomen perforation signs; indirect laryngoscopy / nasendoscopy (vallecula, piriform fossae); imaging.
+  - Diagnosis support: mucosal scratch only, bone in tonsil or base of tongue, bone in vallecula or piriform fossa, bone impacted in the oesophagus, perforation / deep neck abscess / mediastinitis, airway compromise.
+  - Bedside guidance from the ESGE guideline (Birk et al., Endoscopy 2016) and Becq et al. (Frontline Gastroenterology 2021): where bones lodge, plain X-ray misses many fish bones, CT when a complication is suspected, no barium swallow, red flags, and emergency endoscopy within 2–6 hours for a sharp object in the oesophagus. NEWS2 and paracetamol in the drug list.
+- Tests: 158 checks.
+
 ## Version 76 · 27 December 2026
 - The age band is now part of the general examination line instead of a line of its own: "Middle-aged male in no distress. Mucous membranes pink and moist…", or with the area and position, "Middle-aged male seen in Majors, lying on trolley, in no distress." Abnormal states join the same way ("Elderly female seen in Resus, drowsy."). The chaperone sentence follows it.
 - Labs from a PDF: "Read labs from a photo, PDF or file" now takes PDF lab reports. The text inside the PDF is read directly (exact, no guessing from a picture); a scanned PDF with no text is drawn as a picture and read like a screenshot (up to three pages). The interpretation and calculations follow automatically when the results are added, as with photos: corrected sodium, calculated serum osmolality (and osmolar gap when measured osmolality is reported), anion gap with albumin correction and delta ratio, eGFR (CKD-EPI 2021, needs age and sex), urea:creatinine ratio, DKA / HHS criteria. Read on this device with pdf.js 3.11 (Apache 2.0, vendor/pdfjs), loaded only when a PDF is chosen; scripts inside PDFs are not run.

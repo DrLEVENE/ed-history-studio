@@ -665,6 +665,18 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Drug list: Clear encounter empties it and turns automatic back on', cAuto && cW === '' && !/Medications:/.test(cNote), 'auto ' + cAuto + ', weight "' + cW + '", note: ' + (cNote.match(/Medications:.*/) || [''])[0]);
   }
 
+  // Version 77: fish / chicken bone in the throat.
+  {
+    await clear();
+    const N = 'Foreign body — fish / chicken bone in throat';
+    await page.selectOption('#condition', N); await page.fill('#pc0', 'fish bone stuck in throat'); await page.fill('#age', '45');
+    await page.evaluate(() => { const c = document.getElementById('f2-choice'); c.value = 'Under 6 hours ago'; c.dispatchEvent(new Event('change', { bubbles: true })); });
+    await settle();
+    const n = await note();
+    const dxText = await page.evaluate(() => document.body.innerText);
+    check('Fish / chicken bone complaint: history, sources and diagnoses', /It was swallowed under 6 hours ago\./.test(n) && /Bone in the tonsil or base of tongue/.test(dxText) && /Perforation, deep neck abscess or mediastinitis/.test(dxText) && /ESGE/.test(dxText), n);
+  }
+
   // Version 75: examination opening line (age band, sex, where seen) and record / sign-off.
   {
     await clear();
