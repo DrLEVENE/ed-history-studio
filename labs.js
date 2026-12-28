@@ -185,7 +185,7 @@
         if (lim && !cmp && Number.isInteger(value) && (value * unit.toSI < lim[0] || value * unit.toSI > lim[1]) && value / 10 * unit.toSI >= lim[0] && value / 10 * unit.toSI <= lim[1]) { value2 = value / 10; decimal = true; }
         // The same row's range lost its decimal points too ("147" with "00-171" for 14.7 with 0.0-17.1).
         else if (repaired && !cmp && Number.isInteger(value) && value >= 10 && range[1] != null && value > range[1] * 2 && value / 10 <= range[1] * 1.5) { value2 = value / 10; decimal = true; }
-        const tail = after.match(/(?:^|\s)(HH|LL|H|L|\*|high|low|critical)\s*$/i);
+        const tail = after.match(/(?<!\/\s*)(?:^|\s)(HH|LL|H|L|\*|high|low|critical)\s*$/i);   // not the litre of a unit written "mmol / l"
         const star = /(^|\s)\*(\s|$)/.test(after.slice(0, 50));
         const flagText = (v[2] || (tail ? tail[1] : '') || (star ? '*' : '')).toUpperCase();
         if (prev && prev.decimal && !decimal && value2 === prev.value) { Object.assign(prev, { decimal: false }); }
@@ -646,18 +646,64 @@
     lab.append(sel); $('labs-msg').before(lab);
   }
 
+  // PDF reports: the text inside the PDF is read directly (exact, no OCR). A scanned PDF has no text,
+  // so its pages are drawn as a picture and read like a screenshot. All on this device.
+  let pdfLib = null;
+  function loadPdf() {
+    if (pdfLib) return pdfLib;
+    pdfLib = new Promise((res, rej) => {
+      const done = () => { const L = window.pdfjsLib; L.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; res(L); };
+      if (window.pdfjsLib) return done();
+      const sc = document.createElement('script'); sc.src = 'vendor/pdfjs/pdf.min.js'; sc.onload = done;
+      sc.onerror = () => { pdfLib = null; rej(new Error('The PDF reader could not load. Open the page once with a connection; after that it works offline.')); };
+      document.head.append(sc);
+    });
+    return pdfLib;
+  }
+  const isPdf = async b => /pdf/i.test(b.type || '') || /\.pdf$/i.test(b.name || '') || (await b.slice(0, 5).text().catch(() => '')) === '%PDF-';
+  // Rebuilds printed rows from the PDF's text pieces: same height = same row, wide gaps become tabs (one column each).
+  function pdfRows(items) {
+    const bits = items.filter(it => it.str && it.str.trim()).map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || 10 }));
+    bits.sort((a, b) => b.y - a.y || a.x - b.x);
+    const rows = [];
+    for (const b of bits) { const r = rows.find(r => Math.abs(r.y - b.y) <= Math.max(2, b.h * 0.35)); r ? r.bits.push(b) : rows.push({ y: b.y, bits: [b] }); }
+    rows.sort((a, b) => b.y - a.y);
+    return rows.map(r => { r.bits.sort((a, b) => a.x - b.x); let out = '', end = null;
+      for (const b of r.bits) { if (end != null) out += b.x - end > b.h * 1.2 ? '\t' : (b.x - end > b.h * 0.15 ? ' ' : ''); out += b.s; end = b.x + b.w; }
+      return out.trim(); }).filter(Boolean).join('\n');
+  }
+  async function fromPdf(blob) {
+    closePanel(); msg.textContent = 'Opening the PDF on this device…';
+    let doc;
+    try { doc = await (await loadPdf()).getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, disableFontFace: true }).promise; }
+    catch (e) { msg.textContent = /password/i.test(e && e.name || '') ? 'This PDF is password-protected. Open it, take a screenshot, and read that instead.' : (e.message && /PDF reader/.test(e.message) ? e.message : 'This PDF could not be opened. Try a screenshot of it instead.'); return; }
+    const n = Math.min(doc.numPages, 6); let text = '';
+    for (let i = 1; i <= n; i++) text += pdfRows((await (await doc.getPage(i)).getTextContent()).items) + '\n';
+    if (text.replace(/\s/g, '').length >= 30) { msg.textContent = ''; fromText(text); if ($('labs-status')) $('labs-status').textContent = 'Read from the text inside the PDF (' + n + (n === 1 ? ' page' : ' pages') + (doc.numPages > n ? ' of ' + doc.numPages : '') + '). ' + $('labs-status').textContent; return; }
+    // Scanned PDF: draw up to three pages, one under the other, and read the picture.
+    msg.textContent = 'This PDF is a scan; reading it as a picture…';
+    const pages = [];
+    for (let i = 1; i <= Math.min(n, 3); i++) { const pg = await doc.getPage(i), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(3, 1700 / vp0.width) });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: cx, viewport: vp }).promise; pages.push(c); }
+    const all = document.createElement('canvas'); all.width = Math.max(...pages.map(c => c.width)); all.height = pages.reduce((h, c) => h + c.height, 0);
+    const ax = all.getContext('2d'); ax.fillStyle = '#fff'; ax.fillRect(0, 0, all.width, all.height); let y = 0; for (const c of pages) { ax.drawImage(c, 0, y); y += c.height; }
+    const png = await new Promise(r => all.toBlob(r, 'image/png'));
+    msg.textContent = ''; fromImage(png);
+  }
+
   $('labs-btn').onclick = () => { msg.textContent = ''; file.click(); };
   // Copied into memory straight away: a picked phone photo can stop being readable while the area is chosen.
   file.onchange = async () => {
     const f = file.files && file.files[0]; if (!f) return;
     let b; try { b = await window.edOCR.hold(f); } catch (e) { msg.textContent = e.message; file.value = ''; return; }
-    file.value = ''; fromImage(b);
+    file.value = ''; if (await isPdf(b)) fromPdf(b).catch(e => { msg.textContent = 'This PDF could not be read: ' + (e.message || e); }); else fromImage(b);
   };
   window.edOCR.pasteSupport($('labs-paste'), $('labs-paste-zone'), msg, async blob => { $('labs-paste-zone').hidden = true; try { fromImage(await window.edOCR.hold(blob)); } catch (e) { msg.textContent = e.message; } }, text => { $('labs-paste-zone').hidden = true; fromText(text); });
   $('labs-textbtn').onclick = () => { const t = $('labs-text').value; if (t.trim()) { fromText(t); $('labs-text').value = ''; } };
 
   window.edLabLines = lines;
-  window.edLabs = { parse, get, kept, flagOf, fromText, interpret, calculations };
+  window.edLabs = { parse, get, kept, flagOf, fromText, fromPdf, pdfRows, interpret, calculations };
   window.edLabs.dump = () => JSON.stringify({ k: kept, i: interpOn });
   window.edLabs.load = j => { const d = JSON.parse(j); for (const k in kept) delete kept[k]; Object.assign(kept, d.k || {}); interpOn = d.i !== false; renderKept(); };
   // Sex affects anaemia thresholds: refresh the list when it changes.

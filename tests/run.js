@@ -368,6 +368,23 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
   const mpText = await g.evaluate(() => window.edLabs.parse('Urea/Bun Liquid\t6.5\t3.5 - 7.1\t\tmmol / l\nCreatine Jaffe Gen2 Comp\t115\t44 - 132\t\tumol / l\nCreatine Kinase Liquid 2\t224\t45 - 235\t\tU / l\nALP Phos\t110\t35 - 92\t*\tU / l\nRandom Glucose\t39.9\t3.9 - 7.8\t*\tmmol / l'));
   check('Labs: pasted May Pen text keeps urea, creatinine, CK, ALP and glucose apart', mpText.urea.value === 6.5 && !mpText.bun && mpText.creat.value === 115 && mpText.ck.value === 224 && mpText.alp.value === 110 && !mpText.phos && mpText.glu.value === 39.9 && mpText.glu.unit === 'mmol/L', JSON.stringify(Object.values(mpText).map(r => r.k + '=' + r.value + r.unit)));
+  // Lab PDFs (version 76): the text inside the PDF is read directly, and the calculations follow automatically.
+  {
+    const keptBefore = await g.evaluate(() => window.edLabs.dump());
+    await g.evaluate(() => { const e = document.getElementById('sex'); e.value = 'Female'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+    await readLabs('lab-maypen-fictional.pdf'); lr = await labRows();
+    const pv = { Na: '128', K: '5.8', Cl: '96', 'HCO₃': '16.2', urea: '12.4', creatinine: '188', glucose: '28.4', albumin: '33' };
+    const pBad = Object.entries(pv).filter(([n, v]) => !lr[n] || lr[n].v !== v || !lr[n].on).map(([n]) => n + '=' + JSON.stringify(lr[n]));
+    check('Labs: a PDF report is read from its text, every result ticked ("mmol / l" is not a Low flag)', pBad.length === 0 && /text inside the PDF/.test(await g.textContent('#labs-status')), pBad.join(' | '));
+    await g.click('#labs-add'); await g.waitForTimeout(500);
+    const inv = ((await g.inputValue('#output')).split('INVESTIGATIONS:')[1] || '').split('\n\nPLAN')[0];
+    check('Labs: a PDF brings corrected sodium, osmolality, anion gap and eGFR into the note automatically',
+      /Corrected sodium 138 mmol\/L/.test(inv) && /Calculated serum osmolality 297/.test(inv) && /Anion gap 16/.test(inv) && /Calculated eGFR 25 mL\/min\/1\.73m²/.test(inv), inv);
+    await g.evaluate(j => window.edLabs.load(j), keptBefore); await g.waitForTimeout(300);
+    await readLabs('lab-scan-fictional.pdf'); lr = await labRows();
+    check('Labs: a scanned PDF (no text inside) is read as a picture', lr.Hb && lr.Hb.v === '112' && lr.Na && lr.Na.v === '133' && Object.keys(lr).length >= 8, JSON.stringify(Object.keys(lr)));
+    await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
+  }
   const loc = await g.evaluate(() => { const r = window.edLabs.parse('Potassium 5.4'); return r.k.range.join('-') + ' ' + r.k.rangeFrom; });
   check('Labs: May Pen Hospital ranges are used when the report shows none', loc === '3.5-5.5 local', loc);
   await g.fill('#labs-text', 'pH 7.28  pCO2 7.9 kPa  HCO3 27  Glucose 6.2'); await g.click('#labs-textbtn'); await g.click('#labs-add'); await g.waitForTimeout(500);
@@ -656,17 +673,23 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     await page.fill('#pc0', 'chest pain');
     await setSel('sex', 'Male'); await page.fill('#age', '52'); await settle();
     await setSel('exam-seenin', 'Majors'); await setSel('exam-position', 'Lying on trolley'); await settle();
-    let ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
-    check('Exam opens with age band, sex and where seen (middle-aged male)', ex === 'Middle-aged male seen in Majors, lying on trolley.', ex);
+    const exLine = async () => ((await note()).split('EXAMINATION:\n')[1] || '').split('\n').slice(0, 2).join(' | ');
+    let ex = await exLine();
+    check('Exam opens with age band, sex and where seen (middle-aged male)', ex === 'General appearance and observations | Middle-aged male seen in Majors, lying on trolley.', ex);
+    await page.click('#quicknormal'); await settle(); ex = await exLine();
+    check('Age band joins "in no distress" in the general line', /^General appearance and observations \| Middle-aged male seen in Majors, lying on trolley, in no distress\. Mucous membranes pink and moist\./.test(ex), ex);
+    await setSel('exam-seenin', ''); await setSel('exam-position', ''); await settle(); ex = await exLine();
+    check('Without the area it reads "Middle-aged male in no distress."', /\| Middle-aged male in no distress\. Mucous/.test(ex), ex);
+    await setSel('exam-seenin', 'Majors'); await setSel('exam-position', 'Lying on trolley'); await settle();
     await page.fill('#age', '24'); await setSel('exam-chaperone', 'Present'); await page.fill('#exam-chaperone-name', 'Nurse Brown, RN'); await settle();
-    ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
-    check('Young adult band and chaperone are written', ex === 'Young male seen in Majors, lying on trolley. Chaperone present: Nurse Brown, RN.', ex);
+    ex = await exLine();
+    check('Young adult band and chaperone are written', /\| Young male seen in Majors, lying on trolley, in no distress\. Chaperone present: Nurse Brown, RN\. Mucous/.test(ex), ex);
     await page.fill('#age', '78'); await setSel('sex', 'Female'); await settle();
-    ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
-    check('Elderly band works for a female patient', /^Elderly female seen in Majors/.test(ex), ex);
+    ex = await exLine();
+    check('Elderly band works for a female patient', /\| Elderly female seen in Majors/.test(ex), ex);
     await setSel('ageunit', 'months'); await page.fill('#age', '8'); await settle();
-    ex = ((await note()).split('EXAMINATION:\n')[1] || '').split('\n')[0];
-    check('Children get infant / child terms, not young / elderly', /^Female infant seen in Majors/.test(ex), ex);
+    ex = await exLine();
+    check('Children get infant / child terms, not young / elderly', /\| Female infant seen in Majors/.test(ex), ex);
 
     await page.fill('#rec-name', 'Dr Test Clinician'); await page.fill('#rec-grade', 'SHO'); await page.fill('#rec-reg', '1234');
     await page.fill('#rec-senior', 'Dr Senior, consultant'); await page.fill('#rec-senior-time', '14:40');
