@@ -288,7 +288,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('Photo: values the reader was unsure of are left unticked for checking', await g.$$eval('.photo-row', rs => rs.every(r => !/unclear in the image/.test(r.textContent) || !r.querySelector('input[type=checkbox]').checked)), unclear.join(', '));
   for (const cb of await g.$$('.photo-row input[type=checkbox]')) await cb.check();
   await g.click('#photo-fill'); await g.waitForTimeout(500);
-  check('Photo: Fill observations puts the values in the note and discards the photo', /BP 142\/88 mmHg\. HR 104 \/min\. RR 22 \/min\. SpO₂ 91 %\. Temperature 38\.4 °C\. Room air/.test(await g.inputValue('#output')) && (await g.locator('#photo-panel > *').count()) === 0);
+  check('Photo: Fill observations puts the values in the note and discards the photo', /BP 142\/88 mmHg \(MAP 106 mmHg\)\. HR 104 \/min\. RR 22 \/min\. SpO₂ 91 %\. Temperature 38\.4 °C\. Room air/.test(await g.inputValue('#output')) && (await g.locator('#photo-panel > *').count()) === 0);
   await readPhoto('fahrenheit-fictional.png');
   pv = await photoVals();
   check('Photo: converts °F and reads nasal cannula oxygen', pv.Temperature === '38.5' && pv['SpO₂'] === '95' && /Nasal cannula, 2 L\/min/.test(pv.Oxygen), JSON.stringify(pv));
@@ -663,6 +663,24 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     await clear();
     const cAuto = await page.isChecked('#rx-auto'), cW = await page.inputValue('#rx-weight'), cNote = await note();
     check('Drug list: Clear encounter empties it and turns automatic back on', cAuto && cW === '' && !/Medications:/.test(cNote), 'auto ' + cAuto + ', weight "' + cW + '", note: ' + (cNote.match(/Medications:.*/) || [''])[0]);
+  }
+
+  // Version 79: chemical injury to the eye, and MAP with the first-hour target.
+  {
+    await clear();
+    const N = 'Chemical injury to the eye';
+    await page.selectOption('#condition', N); await page.fill('#pc0', 'chemical splash to the right eye');
+    await page.evaluate(() => { const c = document.getElementById('f4-choice'); c.value = 'Under 1 hour ago'; c.dispatchEvent(new Event('change', { bubbles: true })); });
+    await settle();
+    const body = await page.evaluate(() => document.body.innerText);
+    check('Chemical eye complaint: history, irrigation guidance and graded diagnoses', /The exposure was under 1 hour ago\./.test(await note()) && /Irrigate first/.test(body) && /Severe burn with limbal ischaemia/.test(body), (await note()).slice(0, 300));
+    await page.fill('#e1-v-sbp', '220'); await page.fill('#e1-v-dbp', '130'); await settle();
+    const hint = await page.textContent('#e1-v-map');
+    check('MAP is calculated and the 25% first-hour target shown for severe BP', /^MAP 160 mmHg\. Severe hypertension.*to about 120 mmHg, not lower \(systolic about 165\)/.test(hint) && /BP 220\/130 mmHg \(MAP 160 mmHg\)/.test(await note()), hint);
+    await page.check('#e1-v-maptarget'); await settle();
+    check('MAP target goes into the note only when ticked', /first-hour target MAP about 120 mmHg \(a fall of no more than 25%\)/.test(await note()));
+    await page.fill('#e1-v-sbp', '130'); await page.fill('#e1-v-dbp', '80'); await settle();
+    check('Normal BP shows only the MAP, and the target is withdrawn', (await page.textContent('#e1-v-map')) === 'MAP 97 mmHg.' && !/first-hour target/.test(await note()) && await page.isHidden('#e1-v-maptarget'));
   }
 
   // Version 78: "No known chronic illness" tick box.

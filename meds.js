@@ -397,6 +397,7 @@
     'Fever': ['paracetamol*', 'ors', 'ibuprofen'],
     'Foreign body': ['paracetamol', 'tetanus', 'chloramphenicoleye', 'ciproear'],
     'Foreign body — fish / chicken bone in throat': ['paracetamol'],
+    'Chemical injury to the eye': ['paracetamol', 'chloramphenicoleye'],
     'Fracture': ['paracetamol*', 'ibuprofen', 'diclofenac', 'tramadol', 'tetanus', 'codeinepara', 'morphine'],
     'Haematuria': ['paracetamol'],
     'Hand swelling': ['cefalexin', 'coamox', 'clindamycin', 'paracetamol', 'ibuprofen', 'tetanus', 'cloxacillin'],

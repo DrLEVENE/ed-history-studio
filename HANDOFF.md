@@ -1,3 +1,13 @@
+## Version 79 · 29 December 2026
+- New complaint: Chemical injury to the eye.
+  - History: chemical (alkali, acid, solvent, detergent, pepper spray, unknown), product name, eye(s) affected, how it happened, time since exposure, first aid before arrival, contact lenses, other exposure (face, inhaled, swallowed), eye history.
+  - Examination: pH of each eye before and after irrigation and at 30 minutes; irrigation in the ED (anaesthetic drops, litres, lids everted, particles removed); visual acuity; lids, conjunctiva and limbus (limbal ischaemia, white quiet eye); cornea with fluorescein; pupils and anterior chamber; ophthalmology referral.
+  - Diagnosis support: mild chemical conjunctivitis, corneal epithelial injury (Roper-Hall I–II), severe burn with limbal ischaemia (III–IV), chemical still present, inhalation injury or facial burns.
+  - Bedside guidance: irrigate first, pH targets and rechecks, alkali vs acid, white quiet eye, when to refer (Royal College of Ophthalmologists FOCUS 2018; NHS Highland 2023; EyeWiki). Drug list: paracetamol, chloramphenicol eye drops.
+- MAP: whenever SBP and DBP are entered, the mean arterial pressure is shown and written next to the BP ("BP 220/130 mmHg (MAP 160 mmHg)"). At 180/120 or higher, the first-hour target is shown: a fall of no more than 25% (MAP and systolic figures worked out), then 160/100–110 over 2–6 hours, with the different targets for aortic dissection, pre-eclampsia / eclampsia / phaeochromocytoma and stroke (JNC 7; ACC/AHA 2017). A tick box adds the first-hour target to the note.
+- Fixed: tick boxes in the observations were not carried over correctly when switching presentation.
+- Tests: 164 checks.
+
 ## Version 78 · 28 December 2026
 - "No known chronic illness" tick box under Chronic illnesses. Ticking it clears and greys out the text box, and the HPC opens "40-year-old man with no known chronic illness presents with…". Clear unticks it.
 - Tests: 160 checks.
