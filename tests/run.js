@@ -672,7 +672,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     await page.selectOption('#condition', 'Chest pain'); await page.fill('#pc0', 'chest pain'); await settle();
     check('No X-ray line until something is entered', !/X-ray/.test(await note()));
     const tick = id => page.evaluate(id => document.getElementById(id).click(), id);
-    await page.fill('#xr1-no', '# 4521'); await tick('xr1-f-trauma-series'); await tick('xr1-l-wrist'); await tick('xr1-l-hand'); await settle();
+    await page.evaluate(() => { document.getElementById('xr-first').open = true; }); await page.fill('#xr1-no', '# 4521'); await tick('xr1-f-trauma-series'); await tick('xr1-l-wrist'); await tick('xr1-l-hand'); await settle();
     check('Asks for the side when an extremity has none', /Choose right or left/.test(await page.textContent('#xr1-line')));
     await tick('xr1-s-right'); await page.fill('#xr1-find', 'no fracture seen.'); await settle();
     const want = 'X-ray no. 4521, ' + long + ', May Pen Hospital: trauma series; right wrist and hand. Findings: no fracture seen.';
@@ -684,12 +684,40 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Clear empties the X-rays and restores the hospital', !(await page.isChecked('#xr1-f-trauma-series')) && (await page.inputValue('#xr1-no')) === '' && (await page.inputValue('#xr2-hosp')) === 'May Pen Hospital' && (await page.evaluate(() => edXrayLines().length)) === 0);
   }
 
+  // Version 82: ECG, the clinician's own reading.
+  {
+    await clear();
+    const long = await page.evaluate(() => edRecord.longDate(edRecord.isoDate(new Date())));
+    const setSel = (id, v) => page.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]);
+    const tick = id => page.evaluate(id => document.getElementById(id).click(), id);
+    const inv = async () => ((await note()).split('INVESTIGATIONS:\n')[1] || '').split('\n\n')[0];
+    await page.selectOption('#condition', 'Chest pain'); await page.fill('#pc0', 'chest pain'); await page.fill('#age', '58'); await setSel('sex', 'Male'); await settle();
+    check('No ECG line until something is entered, and the section starts closed', !/ECG/.test(await inv()) && !(await page.evaluate(() => document.getElementById('ecg').open)));
+    await page.evaluate(() => { document.getElementById('ecg').open = true; });
+    await page.fill('#ecg-time', '09:45'); await setSel('ecg-rhythm', 'Sinus rhythm'); await setSel('ecg-axis', 'Normal'); await page.fill('#ecg-rate', '60'); await page.fill('#ecg-pr', '160'); await page.fill('#ecg-qrs', '90'); await page.fill('#ecg-qt', '400'); await tick('ecg-f-none'); await settle();
+    check('ECG is written as one line with the QTc worked out', (await inv()) === 'ECG, ' + long + ', 09:45: sinus rhythm, rate 60/min, normal axis. PR 160 ms, QRS 90 ms, QT 400 ms, QTc 400 ms (Fridericia). No acute ST or T wave changes.' && await page.isHidden('#ecg-alert'), await inv());
+    check('QTc uses Fridericia', (await page.evaluate(() => [edEcg.qtc(400, 100), edEcg.qtc(380, 75), edEcg.qtc(440, 50)].join())) === '474,409,414');
+    await tick('ecg-f-ste'); for (const l of ['II', 'III', 'aVF']) await tick('ecg-ste-' + l); await tick('ecg-f-std'); await tick('ecg-std-aVL'); await settle();
+    let a = await page.textContent('#ecg-alert');
+    check('ST elevation clears "no acute changes", names the leads and shows an urgent prompt', /ST elevation in II, III and aVF; ST depression in aVL\./.test(await inv()) && !/No acute/.test(await inv()) && /neighbouring inferior leads.*time-critical.*V4R/.test(a) && !/time-critical/.test(await note()), a + ' | ' + await inv());
+    await page.fill('#ecg-rate', '100'); await settle(); a = await page.textContent('#ecg-alert');
+    await setSel('sex', 'Female'); await page.fill('#ecg-qt', '385'); await settle(); const w = await page.textContent('#ecg-alert');
+    check('QTc limits follow sex', /QTc 474 ms: prolonged for a male patient/.test(a) && !/QTc/.test(w), a + ' | ' + w);
+    await page.fill('#ecg-qt', '440'); await settle();
+    check('QTc over 500 is flagged as high risk', /QTc 522 ms is over 500/.test(await page.textContent('#ecg-alert')));
+    await page.fill('#age', '4'); await settle();
+    check('Adult interval limits are not applied to a child', !/over 500/.test(await page.textContent('#ecg-alert')) && /age-specific/.test(await page.textContent('#ecg-alert')));
+    await clear();
+    check('Clear empties the ECG', (await page.evaluate(() => edEcgLines().length)) === 0 && (await page.inputValue('#ecg-rhythm')) === '' && (await page.locator('#ecg button[aria-pressed=true]').count()) === 0);
+  }
+
   // The page must fit a phone: nothing may push it wider than the screen, in any presentation.
   {
     await clear();
     const size = page.viewportSize(), wide = [];
     // Slightly wider lettering stands in for phones whose font is wider than this machine's.
     const wider = await page.addStyleTag({ content: '*{letter-spacing:.04em!important}' });
+    await page.evaluate(() => document.querySelectorAll('.add-inv').forEach(d => { d.open = true; }));
     for (const w of [390, 360, 320]) {
       await page.setViewportSize({ width: w, height: 800 });
       for (const n of await page.$$eval('#condition option', o => o.map(x => x.value).filter(Boolean))) {

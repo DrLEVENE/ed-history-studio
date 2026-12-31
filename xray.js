@@ -38,12 +38,13 @@
       }
       $('xr' + n + '-line').textContent = l ? 'In the note: ' + l + (miss.length ? ' (' + miss.join(' ') + ')' : '') : '';
     });
+    if (line(1) || line(2)) $('xr-first').open = true;
     if (line(2)) $('xr-second').open = true;
   }
   function clear() {
     host.querySelectorAll('input').forEach(e => { if (e.type === 'checkbox') e.checked = false; else e.value = ''; });
     [1, 2].forEach(n => { $('xr' + n + '-date').value = today(); $('xr' + n + '-hosp').value = HOSPITAL; });
-    $('xr-second').open = false; preview();
+    preview(); $('xr-second').open = $('xr-first').open = false;
   }
   ['input', 'change'].forEach(t => host.addEventListener(t, preview));
   window.edXrayLines = () => [1, 2].map(line).filter(Boolean);

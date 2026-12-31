@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 82 · 31 December 2026
+- ECG, under Investigations: date, time, rhythm, rate, PR, QRS, QT, axis, findings (with leads for ST elevation, ST depression and T wave inversion), comparison with an old ECG and free text, written as one line. It records the clinician's own reading; the app does not read ECG pictures.
+- QTc is worked out with Fridericia's formula. Prompts on the page only, never in the note: ST elevation in neighbouring leads, possible posterior infarct, aVR pattern, VT or complete heart block, peaked T waves, long PR, broad QRS, and QTc of 450 ms (men), 460 ms (women) or over 500 ms (AHA/ACCF/HRS 2009). Adult interval limits are not applied under 18.
+- ECG and X-ray now start closed ("Add an ECG", "Add an X-ray") to keep the page short.
+- Tests: 186 checks.
+
 ## Version 81 · 31 December 2026
 - X-rays, under Investigations: X-ray number, date (today by default), hospital (May Pen Hospital by default), films (trauma series, chest, spine, pelvis, abdomen, skull / face, soft-tissue neck), extremities with side, other views and optional findings. Each makes one line: "X-ray no. 4521, 31 December 2026, May Pen Hospital: trauma series; right wrist and hand. Findings: no fracture seen." The line is previewed under the fields, with a reminder when the number or the side is missing. A second X-ray is available for repeat films or films from elsewhere.
 - Tests: 178 checks.
