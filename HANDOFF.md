@@ -1,3 +1,7 @@
+## Version 81 · 31 December 2026
+- X-rays, under Investigations: X-ray number, date (today by default), hospital (May Pen Hospital by default), films (trauma series, chest, spine, pelvis, abdomen, skull / face, soft-tissue neck), extremities with side, other views and optional findings. Each makes one line: "X-ray no. 4521, 31 December 2026, May Pen Hospital: trauma series; right wrist and hand. Findings: no fracture seen." The line is previewed under the fields, with a reminder when the number or the side is missing. A second X-ray is available for repeat films or films from elsewhere.
+- Tests: 178 checks.
+
 ## Version 80 · 30 December 2026
 - Estimated weight for children, from the ED card (Best Guess formulas; Tinning and Acworth, Emerg Med Australas 2007): under 12 months (age in months + 9) / 2; 1 to 5 years 2 x (age in years + 5); 6 to 14 years 4 x age in years. Shown under the age, and offered beside the weight in the drug list.
 - The estimate is used only when "Not weighed: use the estimated weight" is ticked. Doses then read "15 mg/kg x 16 kg estimated" and the plan says "Weight 16 kg, estimated from age; child not weighed." It follows a change of age, is replaced by any typed weight, and is removed for an adult age or on Clear. No estimate under 1 month (weigh the baby) or from 15 years.

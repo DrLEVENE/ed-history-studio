@@ -665,6 +665,25 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Drug list: Clear encounter empties it and turns automatic back on', cAuto && cW === '' && !/Medications:/.test(cNote), 'auto ' + cAuto + ', weight "' + cW + '", note: ' + (cNote.match(/Medications:.*/) || [''])[0]);
   }
 
+  // Version 81: one-line X-ray entries.
+  {
+    await clear();
+    const long = await page.evaluate(() => edRecord.longDate(edRecord.isoDate(new Date())));
+    await page.selectOption('#condition', 'Chest pain'); await page.fill('#pc0', 'chest pain'); await settle();
+    check('No X-ray line until something is entered', !/X-ray/.test(await note()));
+    const tick = id => page.evaluate(id => document.getElementById(id).click(), id);
+    await page.fill('#xr1-no', '# 4521'); await tick('xr1-f-trauma-series'); await tick('xr1-l-wrist'); await tick('xr1-l-hand'); await settle();
+    check('Asks for the side when an extremity has none', /Choose right or left/.test(await page.textContent('#xr1-line')));
+    await tick('xr1-s-right'); await page.fill('#xr1-find', 'no fracture seen.'); await settle();
+    const want = 'X-ray no. 4521, ' + long + ', May Pen Hospital: trauma series; right wrist and hand. Findings: no fracture seen.';
+    check('X-ray is one line in Investigations', (await note()).includes('INVESTIGATIONS:\n' + want), (await note()).split('INVESTIGATIONS:')[1]);
+    await page.evaluate(() => { document.getElementById('xr-second').open = true; });
+    await page.fill('#xr2-date', '2026-12-01'); await page.fill('#xr2-hosp', 'Mandeville Regional Hospital'); await tick('xr2-f-c-spine'); await tick('xr2-f-chest'); await settle();
+    check('A second X-ray has its own date and hospital', (await note()).includes(want + '\nX-ray, 1 December 2026, Mandeville Regional Hospital: chest, C-spine.'), (await note()).split('INVESTIGATIONS:')[1]);
+    await clear();
+    check('Clear empties the X-rays and restores the hospital', !(await page.isChecked('#xr1-f-trauma-series')) && (await page.inputValue('#xr1-no')) === '' && (await page.inputValue('#xr2-hosp')) === 'May Pen Hospital' && (await page.evaluate(() => edXrayLines().length)) === 0);
+  }
+
   // The page must fit a phone: nothing may push it wider than the screen, in any presentation.
   {
     await clear();

@@ -336,3 +336,5 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 @media(max-width:600px){.layout{grid-template-columns:minmax(0,1fr)}#obs-card .obs-time{flex-wrap:wrap;max-width:none}#obs-card .obs-time label{min-width:0}#obs-card .obs-time label:first-child{flex:1 0 100%}}
 @media(max-width:850px){.fields,.symptoms{grid-template-columns:minmax(0,1fr)}#intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fields>*{min-width:0}.quick-options{min-width:0}.quick-options button{max-width:100%;overflow-wrap:anywhere}}
 .yn-title{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.xr-group{margin:14px 0}.xr-title{display:block;font-size:14px;font-weight:600;margin-bottom:6px}#xr-second{margin-top:8px}#xr-second summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.xr-preview:empty{display:none}
+.xr-preview{margin:10px 0 0}
