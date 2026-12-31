@@ -1,3 +1,10 @@
+## Version 80 · 30 December 2026
+- Estimated weight for children, from the ED card (Best Guess formulas; Tinning and Acworth, Emerg Med Australas 2007): under 12 months (age in months + 9) / 2; 1 to 5 years 2 x (age in years + 5); 6 to 14 years 4 x age in years. Shown under the age, and offered beside the weight in the drug list.
+- The estimate is used only when "Not weighed: use the estimated weight" is ticked. Doses then read "15 mg/kg x 16 kg estimated" and the plan says "Weight 16 kg, estimated from age; child not weighed." It follows a change of age, is replaced by any typed weight, and is removed for an adult age or on Clear. No estimate under 1 month (weigh the baby) or from 15 years.
+- Weights in the dose working now show one decimal (14.5 kg, not 15 kg); the doses themselves were already worked out from the exact weight.
+- Fixed: since Version 75 the date, time and Now row was too wide for a phone and pushed the page off the right edge. The date now has its own line on phones.
+- Tests: 173 checks. New: every presentation is measured at 390, 360 and 320 px wide.
+
 ## Version 79 · 29 December 2026
 - New complaint: Chemical injury to the eye.
   - History: chemical (alkali, acid, solvent, detergent, pepper spray, unknown), product name, eye(s) affected, how it happened, time since exposure, first aid before arrival, contact lenses, other exposure (face, inhaled, swallowed), eye history.

@@ -665,6 +665,44 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('Drug list: Clear encounter empties it and turns automatic back on', cAuto && cW === '' && !/Medications:/.test(cNote), 'auto ' + cAuto + ', weight "' + cW + '", note: ' + (cNote.match(/Medications:.*/) || [''])[0]);
   }
 
+  // The page must fit a phone: nothing may push it wider than the screen, in any presentation.
+  {
+    await clear();
+    const size = page.viewportSize(), wide = [];
+    for (const w of [390, 360, 320]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      for (const n of await page.$$eval('#condition option', o => o.map(x => x.value).filter(Boolean))) {
+        await page.selectOption('#condition', n);
+        const sw = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('.card')].map(c => Math.ceil(c.getBoundingClientRect().right))));
+        if (sw > w) wide.push(w + ' ' + n + ' ' + sw);
+      }
+    }
+    check('Every presentation fits phone screens of 390, 360 and 320 px', !wide.length, wide.slice(0, 6).join(' | '));
+    if (size) await page.setViewportSize(size);
+  }
+
+  // Version 80: estimated weight for children (Best Guess formulas).
+  {
+    await clear();
+    const est = await page.evaluate(() => [[6, 'months'], [11, 'months'], [12, 'months'], [1, 'years'], [3, 'years'], [5, 'years'], [6, 'years'], [10, 'years'], [14, 'years'], [15, 'years'], [30, 'years'], [10, 'days'], [26, 'weeks']].map(([a, u]) => { const e = edWeight.estimate(a, u); return e ? e.newborn ? 'newborn' : e.kg : null; }));
+    check('Estimated weight follows the card at every age band', JSON.stringify(est) === JSON.stringify([7.5, 10, 12, 12, 16, 20, 24, 40, 56, null, null, 'newborn', 7.5]), JSON.stringify(est));
+    await page.selectOption('#condition', 'Fever'); await page.fill('#pc0', 'fever'); await page.fill('#age', '3'); await settle();
+    check('The estimate is offered but not used until ticked', (await page.inputValue('#rx-weight')) === '' && /Estimated weight at this age: 16 kg/.test(await page.textContent('#est-age')) && !/mg\/kg ×/.test(await note()));
+    await page.check('#rx-est'); await settle();
+    let n = await note();
+    check('Ticked: doses use the estimate and the note says the child was not weighed', /Weight 16 kg, estimated from age; child not weighed\.\nMedications:/.test(n) && /× 16 kg estimated\]/.test(n) && (await page.inputValue('#weight')) === '16', n.slice(-500));
+    await page.fill('#age', '4'); await settle(); n = await note();
+    check('Changing the age updates the estimate and the doses', (await page.inputValue('#rx-weight')) === '18' && /× 18 kg estimated\]/.test(n) && !/16 kg/.test(n), n.slice(-300));
+    await page.fill('#rx-weight', '14.5'); await settle(); n = await note();
+    check('A measured weight replaces the estimate and is not labelled as one', !(await page.isChecked('#rx-est')) && /× 14\.5 kg\]/.test(n) && !/estimated/.test(n) && await page.isHidden('#rx-est') && /For comparison/.test(await page.textContent('#est-hint')), n.slice(-300));
+    await page.fill('#age', '5'); await settle();
+    check('A measured weight is kept when the age changes', (await page.inputValue('#rx-weight')) === '14.5');
+    await page.fill('#rx-weight', ''); await page.check('#rx-est'); await page.fill('#age', '40'); await settle();
+    check('An adult age removes the estimate instead of leaving a child weight behind', (await page.inputValue('#rx-weight')) === '' && await page.isHidden('#est-box') && !/estimated/.test(await note()));
+    await page.fill('#age', '3'); await page.check('#rx-est'); await clear();
+    check('Clear removes the estimate', (await page.inputValue('#rx-weight')) === '' && !(await page.isChecked('#rx-est')) && await page.isHidden('#est-box'));
+  }
+
   // Version 79: chemical injury to the eye, and MAP with the first-hour target.
   {
     await clear();

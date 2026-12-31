@@ -332,3 +332,5 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 #output.finalised{border-color:var(--teal);background:var(--tint)}
 #intro>.comorb-field{grid-column:1/-1}.comorb-field{display:flex;flex-direction:column;gap:6px}.comorb-field .comorb-none{margin:0;font-size:.92em}
 .map-hint{margin-top:12px}
+#est-age{grid-column:1/-1;margin:0}
+@media(max-width:600px){.layout{grid-template-columns:minmax(0,1fr)}#obs-card .obs-time{flex-wrap:wrap;max-width:none}#obs-card .obs-time label{min-width:0}#obs-card .obs-time label:first-child{flex:1 0 100%}}

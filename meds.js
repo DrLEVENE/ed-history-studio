@@ -1,7 +1,7 @@
 // My drug list: Dr Levene's common medicines for private practice in Jamaica, with adult and paediatric doses.
 // Drugs for the chosen presentation are offered in the Plan card; first-line ones are added to the plan
 // automatically (when "Add first-line drugs automatically" is ticked) unless a flag below stops it.
-// Paediatric doses are worked out from the measured weight (mg/kg, capped at the adult maximum) or taken
+// Paediatric doses are worked out from the weight, measured or (if ticked) estimated from age (mg/kg, capped at the adult maximum) or taken
 // from an age or weight band. Nothing is sent anywhere.
 //
 // To change the list, edit DRUGS (the doses) and FOR (which drugs each presentation offers; * = first line).
@@ -508,6 +508,46 @@
     return { years, kg, child, cond, fever, preg, allergy, present, pc: complaintText(), female: $('sex').value === 'Female' };
   }
 
+  // ---------- Estimated weight for children ----------
+  // Best Guess formulas (Tinning and Acworth, Emerg Med Australas 2007;19:528-34), as on the ED card.
+  // Only used when the clinician ticks it, always labelled as an estimate, and replaced by any typed weight.
+  function estimateWeight(age, unit) {
+    const a = parseFloat(age); if (!Number.isFinite(a) || a < 0) return null;
+    const months = a * ({ years: 12, months: 1, weeks: 12 / 52.18, days: 12 / 365.25 }[unit] || 12), years = months / 12;
+    if (years >= 15) return null;
+    if (months < 1) return { newborn: true };
+    const [kg, how] = months < 12 ? [(months + 9) / 2, '(age in months + 9) ÷ 2'] : years < 6 ? [2 * (years + 5), '2 × (age in years + 5)'] : [4 * years, '4 × age in years'];
+    return { kg: Math.round(kg * 10) / 10, how };
+  }
+  let estOn = false, setting = false;
+  function setWeight(v) { setting = true; try { $('rx-weight').value = v; $('rx-weight').dispatchEvent(new Event('input', { bubbles: true })); } finally { setting = false; } }
+  const estimate = () => ageProblem() ? null : estimateWeight($('age').value, $('ageunit').value);
+  function showEstimate() {
+    const e = estimate(), typed = !estOn && $('rx-weight').value !== '';
+    $('est-box').hidden = !e; $('est-age').hidden = !e;
+    $('rx-est').checked = estOn;
+    if (!e) return;
+    $('est-label').hidden = !!e.newborn || typed;
+    if (e.newborn) { $('est-hint').textContent = $('est-age').textContent = 'Under 1 month: no weight estimate. Weigh the baby.'; return; }
+    $('est-text').textContent = 'Not weighed: use the estimated weight for this age, ' + e.kg + ' kg';
+    $('est-hint').textContent = typed ? 'For comparison, the estimated weight at this age is ' + e.kg + ' kg.'
+      : e.how + ' (Best Guess formula). An estimate can be well off in a small or overweight child. Weigh the child as soon as you can; typing a weight replaces the estimate.';
+    $('est-age').textContent = 'Estimated weight at this age: ' + e.kg + ' kg.' + (estOn ? ' Used for the doses.' : '');
+  }
+  // The estimate follows the age; if the age no longer gives one, the weight is emptied rather than left behind.
+  function followAge() { if (estOn) { const e = estimate(); if (e && e.kg) setWeight(String(e.kg)); else { estOn = false; setWeight(''); } } showEstimate(); }
+  ['input', 'change'].forEach(t => ['age', 'ageunit'].forEach(id => $(id).addEventListener(t, followAge)));
+  ['weight', 'rx-weight'].forEach(id => $(id).addEventListener('input', () => { if (!setting) { estOn = false; showEstimate(); } }));
+  $('rx-est').addEventListener('change', () => {
+    const e = estimate(), on = $('rx-est').checked;
+    if (on && e && e.kg) { estOn = true; setWeight(String(e.kg)); }
+    else if (!on && estOn) { estOn = false; setWeight(''); }
+    showEstimate();
+  });
+  window.edWeight = { estimate: estimateWeight, estimated: () => estOn };
+  const kgText = x => String(Math.round(x * 10) / 10);
+  const kgNote = () => estOn ? ' estimated' : '';
+
   // ---------- Dose for this patient ----------
   const num = x => { const r = x >= 100 ? Math.round(x / 5) * 5 : x >= 10 ? Math.round(x) : x >= 1 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100; return String(r); };
   const vol = x => String(x >= 10 ? Math.round(x * 2) / 2 : x >= 1 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100);
@@ -531,7 +571,7 @@
     let s = who + ' ' + num(dose) + ' ' + c.unit;
     if (c.conc) s += ' (' + vol(dose / c.conc[0] * c.conc[1]) + ' mL of ' + c.form + ')';
     s += ' ' + c.route + ' ' + c.freq + (c.tail ? '; ' + c.tail : '');
-    s += ' [' + c.kg + ' ' + c.unit + '/kg × ' + num(P.kg) + ' kg' + (capped ? ', capped at the adult maximum of ' + c.max + ' ' + c.unit : '') + ']';
+    s += ' [' + c.kg + ' ' + c.unit + '/kg × ' + kgText(P.kg) + ' kg' + kgNote() + (capped ? ', capped at the adult maximum of ' + c.max + ' ' + c.unit : '') + ']';
     return { text: s };
   }
   // Reasons not to add a drug automatically (shown beside it; the clinician can still tick it).
@@ -581,15 +621,16 @@
   function changed() { box.dispatchEvent(new Event('change', { bubbles: true })); }
   let last = '';
   function render() {
+    showEstimate();
     const P = patient(), cond = P.cond, gs = groups(P), inc = new Set(included(P));
     const view = gs.map(g => [g.title, g.ids.map(id => [id, doseFor(id, P), flags(id, P), g.first.has(id)])]);
-    const sig = JSON.stringify([cond, P.child, P.kg, P.years, view, [...inc], auto()]);
+    const sig = JSON.stringify([cond, P.child, P.kg, estOn, P.years, view, [...inc], auto()]);
     if (sig === last) return; last = sig;
     const focus = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.rx : null;
     box.replaceChildren();
     const who = document.createElement('p'); who.className = 'hint rx-who';
     who.textContent = P.child
-      ? 'Child doses' + (P.kg ? ' for ' + num(P.kg) + ' kg' : ': enter the weight to work out mg/kg doses') + '.'
+      ? 'Child doses' + (P.kg ? ' for ' + kgText(P.kg) + ' kg' + (estOn ? ' (estimated from age, not weighed)' : '') : ': enter the weight to work out mg/kg doses') + '.'
       : P.years == null ? 'Adult doses (enter the age for child doses).' : 'Adult doses.';
     box.append(who);
     if (!(FOR[cond] || []).length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = NONE[cond] || 'No drugs on the list for this presentation yet.'; box.append(p); }
@@ -617,7 +658,7 @@
   }
 
   window.edRxLines = () => { const P = patient(); return included(P).map(id => doseFor(id, P).text); };
-  window.edRxClear = () => { added.clear(); removed.clear(); extra.clear(); $('rx-auto').checked = true; $('rx-weight').value = ''; last = ''; render(); };
+  window.edRxClear = () => { added.clear(); removed.clear(); extra.clear(); $('rx-auto').checked = true; estOn = false; $('rx-weight').value = ''; last = ''; render(); };
   window.edRx = {
     DRUGS, FOR, SYMPTOMS, groups, doseFor, patient,
     dump: () => JSON.stringify({ a: [...added], r: [...removed], x: [...extra] }),
