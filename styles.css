@@ -334,3 +334,5 @@ button,summary,.quick-options label{-webkit-user-select:none;user-select:none;-w
 .map-hint{margin-top:12px}
 #est-age{grid-column:1/-1;margin:0}
 @media(max-width:600px){.layout{grid-template-columns:minmax(0,1fr)}#obs-card .obs-time{flex-wrap:wrap;max-width:none}#obs-card .obs-time label{min-width:0}#obs-card .obs-time label:first-child{flex:1 0 100%}}
+@media(max-width:850px){.fields,.symptoms{grid-template-columns:minmax(0,1fr)}#intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fields>*{min-width:0}.quick-options{min-width:0}.quick-options button{max-width:100%;overflow-wrap:anywhere}}
+.yn-title{min-width:0;overflow-wrap:anywhere;hyphens:auto}

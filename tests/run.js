@@ -669,6 +669,8 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   {
     await clear();
     const size = page.viewportSize(), wide = [];
+    // Slightly wider lettering stands in for phones whose font is wider than this machine's.
+    const wider = await page.addStyleTag({ content: '*{letter-spacing:.04em!important}' });
     for (const w of [390, 360, 320]) {
       await page.setViewportSize({ width: w, height: 800 });
       for (const n of await page.$$eval('#condition option', o => o.map(x => x.value).filter(Boolean))) {
@@ -678,6 +680,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
       }
     }
     check('Every presentation fits phone screens of 390, 360 and 320 px', !wide.length, wide.slice(0, 6).join(' | '));
+    await wider.evaluate(e => e.remove());
     if (size) await page.setViewportSize(size);
   }
 
