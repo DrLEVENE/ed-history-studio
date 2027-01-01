@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 83 · 1 January 2027
+- ECG: "Read the printed numbers from a photo". Reads date, time, rate, PR, QRS, QT and axis from the top of the printout, in both layouts used at May Pen (Mortara style and Edan style). Sideways photos are turned by themselves and the paper grid is filtered out. The numbers are shown next to a close-up of the print, and only ticked ones are filled.
+- It does not read the tracing. The machine's own wording (rhythm, infarct and so on) is shown but never copied; a printed "acute MI" or ST elevation asks for an immediate look at the tracing.
+- Rate and QT are ticked only when the machine's own sums agree (RR, QTcB, QTcF or Hodges QTc); PR, QRS, axis, date and time only when separate readings agree. Anything else is left unticked.
+- Runs on the device. The photo is not uploaded or saved, and the strip shown leaves out the patient details column.
+- Checked privately on 15 real printouts (none are in this repository): 90 of 105 values read correctly and ticked, 6 correct but left for checking, 2 wrong and left unticked, 7 not read, none wrong and ticked.
+- Tests: 193 checks, with two made-up printouts (tests/fixtures/make-ecg.py).
+
 ## Version 82 · 31 December 2026
 - ECG, under Investigations: date, time, rhythm, rate, PR, QRS, QT, axis, findings (with leads for ST elevation, ST depression and T wave inversion), comparison with an old ECG and free text, written as one line. It records the clinician's own reading; the app does not read ECG pictures.
 - QTc is worked out with Fridericia's formula. Prompts on the page only, never in the note: ST elevation in neighbouring leads, possible posterior infarct, aVR pattern, VT or complete heart block, peaked T waves, long PR, broad QRS, and QTc of 450 ms (men), 460 ms (women) or over 500 ms (AHA/ACCF/HRS 2009). Adult interval limits are not applied under 18.

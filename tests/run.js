@@ -368,6 +368,26 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   await g.locator('#labs-panel .actions button', { hasText: 'Discard' }).click();
   const mpText = await g.evaluate(() => window.edLabs.parse('Urea/Bun Liquid\t6.5\t3.5 - 7.1\t\tmmol / l\nCreatine Jaffe Gen2 Comp\t115\t44 - 132\t\tumol / l\nCreatine Kinase Liquid 2\t224\t45 - 235\t\tU / l\nALP Phos\t110\t35 - 92\t*\tU / l\nRandom Glucose\t39.9\t3.9 - 7.8\t*\tmmol / l'));
   check('Labs: pasted May Pen text keeps urea, creatinine, CK, ALP and glucose apart', mpText.urea.value === 6.5 && !mpText.bun && mpText.creat.value === 115 && mpText.ck.value === 224 && mpText.alp.value === 110 && !mpText.phos && mpText.glu.value === 39.9 && mpText.glu.unit === 'mmol/L', JSON.stringify(Object.values(mpText).map(r => r.k + '=' + r.value + r.unit)));
+  // ECG printouts (version 83): only the printed numbers are read, from a sideways photo and from one with a grid behind the text.
+  {
+    const P = await g.evaluate(() => [edEcgRead.parseOnce('16-Nov-2026 17:31:46\nVent rate: 15O BPM\nPR int: * ms\nQRS dur: 114 ms\nQT/QTc: 290/375 ms\nP-R-T axes: * 38 113\nAvg RR: 399 ms\nQTcB: 459 ms\nQTcF: 393 ms'), edEcgRead.parseOnce('2025-08-30 12:26:29 AM\nVent. Rate 57 bpm\nPR Interval 144 ms\nQRS Duration 96 ms\nQT/QTc Interval 422/417 ms\nP/QRS/T Axes 71/-34/59 deg')]);
+    check('ECG: both printout layouts are parsed', P[0].rate === 150 && P[0].prNone && P[0].pr == null && P[0].qrs === 114 && P[0].qt === 290 && P[0].axis === 38 && P[0].date === '2026-11-16' && P[0].time === '17:31' && P[1].rate === 57 && P[1].pr === 144 && P[1].qt === 422 && P[1].axis === -34 && P[1].time === '00:26', JSON.stringify(P));
+    const C = await g.evaluate(() => { const r = (rate, qt) => ({ rate, qt, rr: 600, f: 443, qrs: 105 }); const a = edEcgRead.combine([r(100, 374), r(100, 314), r(109, 374)]), b = edEcgRead.combine([{ rate: 100, qt: 374, qrs: 98 }, { rate: 100, qt: 374, qrs: 96 }, { rate: 100, qt: 374, qrs: 98 }]); return [a.values.rate, a.values.qt, a.sure.rate, a.sure.qt, b.sure.rate, b.sure.qt, b.sure.qrs]; });
+    check('ECG: the machine\'s own sums settle a misread digit, and unproven numbers are not ticked', C.join() === '100,374,true,true,false,false,false', C.join());
+    const readEcg = async f => { await g.evaluate(() => { document.getElementById('ecg').open = true; }); await g.setInputFiles('#ecg-file', path.join(__dirname, 'fixtures', f)); await g.waitForSelector('#ecg-fill', { timeout: 120000 }); return g.$$eval('#ecg-panel .photo-row', rs => Object.fromEntries(rs.map(r => [r.querySelector('input[type=checkbox]').dataset.k, r.querySelector('input:not([type=checkbox])').value + (r.querySelector('input[type=checkbox]').checked ? '' : '?')]))); };
+    let e = await readEcg('ecg-mortara-fictional.jpg');
+    check('ECG: a sideways photo is turned and its numbers read', e.date === '2026-03-05' && e.time === '14:22' && e.rate === '96' && e.pr === '156' && e.qrs === '92' && e.qt === '352' && e.axis === '-41', JSON.stringify(e));
+    const pt = await g.textContent('#ecg-panel');
+    check('ECG: the machine\'s opinion is shown but not copied, and a printed infarct call is raised', /also printed: .*Sinus rhythm.*not copied/.test(pt) && /possible acute infarct/.test(pt) && !/Fictional/.test(pt), pt);
+    await g.click('#ecg-fill'); await g.waitForTimeout(400);
+    const line = await g.evaluate(() => edEcgLines()[0]);
+    check('ECG: ticked numbers fill the ECG line', line === 'ECG, 5 March 2026, 14:22: rate 96/min, left axis deviation. PR 156 ms, QRS 92 ms, QT 352 ms, QTc 412 ms (Fridericia).' && (await g.locator('#ecg-panel img').count()) === 0, line);
+    await g.evaluate(() => edEcgClear());
+    e = await readEcg('ecg-edan-fictional.jpg');
+    check('ECG: print over the grid is read too', e.date === '2026-02-11' && e.time === '16:05' && e.rate === '108' && e.pr === '148' && e.qrs === '94' && e.qt === '336' && e.axis === '37', JSON.stringify(e));
+    await g.locator('#ecg-panel button', { hasText: 'Discard' }).click();
+    check('ECG: Discard fills nothing', (await g.evaluate(() => edEcgLines().length)) === 0);
+  }
   // Lab PDFs (version 76): the text inside the PDF is read directly, and the calculations follow automatically.
   {
     const keptBefore = await g.evaluate(() => window.edLabs.dump());

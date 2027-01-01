@@ -467,5 +467,5 @@
   if (pbtn && pzone) pasteSupport(pbtn, pzone, $('photo-done'), async blob => { pzone.hidden = true; try { run(await hold(blob)); } catch (e) { $('photo-done').textContent = e.message; } });
 
   window.edPhoto = { parse, run };
-  window.edOCR = { recognise, pasteSupport, unsure: () => lastUnsure, rows: () => lastRows, suggestCrop, isPhoto, hold };
+  window.edOCR = { decode, loadTesseract, rowsOf, slopeOf, forPhoto, recognise, pasteSupport, unsure: () => lastUnsure, rows: () => lastRows, suggestCrop, isPhoto, hold };
 })();
