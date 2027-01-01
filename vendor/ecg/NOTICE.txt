@@ -1,0 +1,3 @@
+trace.onnx, pattern.onnx: trained for ED History Studio on PTB-XL 1.0.3 (Wagner P, Strodthoff N, Bousseljot R, Samek W, Schaeffter T. PhysioNet, 2022; Scientific Data 2020;7:154), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The recordings were converted to simulated photos and re-labelled into 8 groups.
+ort.wasm.min.js, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm: ONNX Runtime Web 1.31.1, Copyright (c) Microsoft Corporation, MIT License.
+tests/fixtures/ecg-af-simulated.jpg: simulated photo drawn from a de-identified PTB-XL recording, CC BY 4.0.

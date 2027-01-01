@@ -1,0 +1,4 @@
+const fs=require('fs'),T=require('../../ecgtrace.js');const dir=process.argv[2];let out=fs.existsSync(dir+'.json')?JSON.parse(fs.readFileSync(dir+'.json')):{};
+for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.bin'))){const b=fs.readFileSync(dir+'/'+f),w=b.readInt32LE(0),h=b.readInt32LE(4),P=new Uint8Array(b.subarray(8,8+w*h)),g=new Uint8Array(b.subarray(8+w*h));let d=null;try{d=T.digitise(P,w,h,{green:g})}catch(e){console.log(f,e.message)}
+out[f.slice(0,-4)]=d?{rows:d.rows.map(r=>Array.from(r.sig).map(v=>Math.round(v*1000))),cover:d.cover,pulses:d.pulses,score:d.score,rate:T.beats(d).rate}:null;if(process.argv[3]!=='keep')fs.unlinkSync(dir+'/'+f)}
+fs.writeFileSync(dir+'.json',JSON.stringify(out));console.log(Object.keys(out).length,Object.values(out).filter(x=>!x).length+' failed')

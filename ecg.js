@@ -13,8 +13,8 @@
   const chips = (title, list) => '<div class="quick-options" role="group" aria-label="' + title + '">' + list.map(([id, t]) => '<label><input type="checkbox" id="' + id + '"> ' + t + '</label>').join('') + '</div>';
   const select = k => group(SELECTS[k][0], '<select id="ecg-' + k + '" aria-label="' + SELECTS[k][0] + '"><option value="">Not entered</option>' + SELECTS[k][1].map(o => '<option>' + o + '</option>').join('') + '</select>');
   const num = (id, label, ph) => '<label>' + label + '<input type="number" min="0" step="any" inputmode="decimal" id="ecg-' + id + '" placeholder="' + ph + '"></label>';
-  host.innerHTML = '<summary>Add an ECG</summary><p class="hint">Record your own reading. The app can copy the numbers the machine printed, but it does not read the tracing.</p>' +
-    '<div class="actions reader-actions"><button type="button" class="secondary" id="ecg-photo">Read the printed numbers from a photo</button></div><input type="file" id="ecg-file" accept="image/*" hidden><p class="hint" id="ecg-msg" role="status"></p><div id="ecg-panel"></div>' +
+  host.innerHTML = '<summary>Add an ECG</summary><p class="hint">Record your own reading. The app can copy the printed numbers from a photo and take a second look at the tracing. You make the reading.</p>' +
+    '<div class="actions reader-actions"><button type="button" class="secondary" id="ecg-photo">Read an ECG photo</button></div><input type="file" id="ecg-file" accept="image/*" hidden><p class="hint" id="ecg-msg" role="status"></p><div id="ecg-panel"></div><div id="ecg-tracing"></div>' +
     '<div class="fields"><label>Date of ECG<input type="date" id="ecg-date"></label><label>Time of ECG<input type="time" id="ecg-time"></label></div>' + select('rhythm') +
     '<div class="vitals-grid">' + num('rate', 'Rate (/min)', 'e.g. 88') + num('pr', 'PR (ms)', '120–200') + num('qrs', 'QRS (ms)', 'under 120') + num('qt', 'QT (ms)', 'e.g. 380') + '</div>' + select('axis') +
     group('Findings', chips('ECG findings', FINDINGS.map(([k, t]) => ['ecg-f-' + k, t]))) +
@@ -86,7 +86,7 @@
     let r; try { r = await window.edEcgRead.read(blob, t => { status.textContent = t; }, me.signal); }
     catch (e) { if (me.signal.aborted) return; closePanel(); msg.textContent = e.message || 'The photo could not be read.'; return; }
     if (me.signal.aborted) return;
-    stop = null; review(r);
+    stop = null; review(r); tracing(blob, r);
   }
   function review(r) {
     panel.replaceChildren(); $('ecg-photo').disabled = false;
@@ -120,11 +120,39 @@
       closePanel(); msg.textContent = 'Filled from the photo, which has been discarded. Now add the rhythm and findings.';
     }); fill.id = 'ecg-fill'; acts.append(fill, button('Discard', 'secondary', closePanel)); panel.append(acts);
   }
+  // ---------- Second look at the tracing (experimental) ----------
+  const tbox = $('ecg-tracing'); let tstop = null;
+  const closeTracing = () => { if (tstop) { tstop.abort(); tstop = null; } tbox.replaceChildren(); };
+  const fire = el => ['input', 'change'].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true })));
+  const tick = (id, on = true) => { const e = $(id); if (e.checked !== on) { e.checked = on; fire(e); } };
+  async function tracing(blob, r) {
+    closeTracing(); const me = tstop = new AbortController(), st = say('Starting a second look at the tracing…'); st.id = 'ecg-trace-status'; st.setAttribute('role', 'status'); tbox.append(st);
+    const got = r ? r.values : {}, opt = { deg: r ? r.turned : null, qrs: got.qrs, rate: got.rate, says: r ? r.says : [], sex: $('sex').value, age: $('ageunit').value === 'years' ? parseFloat($('age').value) || null : 1, signal: me.signal, progress: t => { st.textContent = t; } };
+    let a; try { a = await window.edEcgAI.analyse(blob, opt); } catch (e) { if (me.signal.aborted) return; st.textContent = 'The tracing could not be read: ' + (e.message || e); return; }
+    if (me.signal.aborted) return; tstop = null; showTracing(a, opt);
+  }
+  function showTracing(a, opt) {
+    tbox.replaceChildren(); const title = document.createElement('h3'); title.className = 'ecg-t'; title.textContent = 'Second look at the tracing (experimental)'; tbox.append(title);
+    const fin = () => { const d = document.createElement('div'); d.className = 'actions'; d.append(button('Close', 'secondary', closeTracing)); tbox.append(d); };
+    if (!a) { tbox.append(say('The four rows of the tracing could not be found. Lay the paper flat, keep the whole sheet in the picture and photograph the paper itself, not a screen.')); return fin(); }
+    const roll = document.createElement('div'); roll.className = 'ecg-roll'; roll.tabIndex = 0; roll.setAttribute('role', 'region'); roll.setAttribute('aria-label', 'Tracing, scrolls sideways'); roll.append(window.edEcgAI.picture(a)); tbox.append(roll); const V = window.edEcgAI.verdict(a, opt);
+    tbox.append(say('Coloured lines show what was followed, drawn just below your tracing (swipe sideways to see it all). If they do not match it, ignore everything here.'));
+    if (V.bad) { tbox.append(say(V.bad, 'hint ecg-alert')); return fin(); }
+    tbox.append(say(V.measured));
+    const list = document.createElement('div'); list.className = 'ecg-flags';
+    V.flags.forEach(f => { const row = document.createElement('div'); row.className = 'ecg-flag ' + f.level; const t = document.createElement('div'), b = document.createElement('strong'), s = document.createElement('span'); b.textContent = (f.level === 'strong' ? 'Flag: ' : 'Possible: ') + f.title; s.textContent = f.text; t.append(b, s); row.append(t);
+      if (f.agree) { const y = button('I agree, add it', 'secondary', () => { f.agree(({ rhythm: v => { $('ecg-rhythm').value = v; fire($('ecg-rhythm')); }, finding: k => tick('ecg-f-' + k), leads: (k, ls) => { tick('ecg-f-' + k); LEADS.forEach(l => tick('ecg-' + k + '-' + l, ls.includes(l))); }, other: v => { const o = $('ecg-other'); if (!o.value.includes(v)) { o.value = (o.value ? o.value.replace(/[.;\s]+$/, '') + '; ' : '') + v; fire(o); } } })); y.textContent = 'Added'; y.disabled = true; }); row.append(y); } list.append(row); });
+    if (!V.flags.length) list.append(say('Nothing was flagged. That does not mean the ECG is normal.'));
+    const how = document.createElement('details'); how.className = 'add-inv'; const sm = document.createElement('summary'); sm.textContent = 'How good is it?'; const tb = document.createElement('table'); tb.className = 'ecg-tested'; tb.innerHTML = '<thead><tr><th>Finding</th><th>Caught</th><th>Wrongly flagged</th></tr></thead><tbody>' + window.edEcgAI.TESTED.map(([n, a1, b1]) => '<tr><td>' + n + '</td><td>' + a1 + '%</td><td>' + (100 - b1) + '%</td></tr>').join('') + '</tbody>';
+    how.append(sm, say('Tested on 770 simulated photos of ECGs it had never seen, labelled by cardiologists (PTB-XL, Germany). Real photos will do worse. Acute STEMI was not tested separately. ST levels were within 1 mm in about 9 of 10 leads.'), tb);
+    tbox.append(list, say(V.limits), how); fin();
+  }
+
   $('ecg-photo').onclick = () => { msg.textContent = ''; file.click(); };
   file.onchange = async () => { const f = file.files[0]; if (!f) return; let b; try { b = await window.edOCR.hold(f); } catch (e) { msg.textContent = e.message; file.value = ''; return; } file.value = ''; fromPhoto(b); };
 
   function clear() {
-    closePanel(); msg.textContent = '';
+    closePanel(); closeTracing(); msg.textContent = '';
     host.querySelectorAll('input,select').forEach(e => { if (e.type === 'file') return; if (e.type === 'checkbox') e.checked = false; else e.value = ''; });
     host.querySelectorAll('select').forEach(e => { if (e.syncButtons) e.syncButtons(); });
     $('ecg-date').value = window.edRecord.isoDate(new Date()); refresh(); host.open = false;

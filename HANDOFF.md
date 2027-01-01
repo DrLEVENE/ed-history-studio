@@ -1,3 +1,13 @@
+## Version 84 · 1 January 2027
+- Second look at the ECG tracing (experimental). "Read an ECG photo" now also follows the tracing itself, on the device:
+  - a small network separates the pen trace from the grid, print and shadows; the trace is turned into 12 leads plus the rhythm strip and drawn on your photo for checking
+  - measured directly: heart rate, regularity and the ST level in each lead
+  - a second small network flags atrial fibrillation or flutter, LBBB, RBBB, paced rhythm, ischaemic ST/T changes, LVH and infarct pattern
+- Safeguards: nothing is shown if the measured rate does not match the printed one or the trace was followed poorly; bundle branch block must fit the printed QRS; an irregular rhythm always asks about AF; most patterns are switched off under 18; it never says "normal"; nothing enters the note until "I agree, add it" is tapped. The accuracy table is in the panel.
+- Accuracy on 770 simulated photos of ECGs from patients never used in training (PTB-XL fold 10), caught / wrongly flagged: AF 89% / 5%, LBBB 96% / 4%, RBBB 94% / 1%, paced 67% / 1%, ischaemic ST/T 78% / 13%, LVH 73% / 14%, infarct pattern 53% / 12%. Acute STEMI not tested separately. On 15 real printouts (kept private) the heart rate was within 5% in 14, and the other, a photo of a screen, was refused.
+- This brings back AI, for this one feature, at Dr Levene's request. Both networks were trained for this app on open data, run on the device, and send nothing anywhere. Training scripts: tools/ecg-training. Credits: vendor/ecg/NOTICE.txt. About 18 MB is loaded the first time it is used.
+- Tests: 200 checks.
+
 ## Version 83 · 1 January 2027
 - ECG: "Read the printed numbers from a photo". Reads date, time, rate, PR, QRS, QT and axis from the top of the printout, in both layouts used at May Pen (Mortara style and Edan style). Sideways photos are turned by themselves and the paper grid is filtered out. The numbers are shown next to a close-up of the print, and only ticked ones are filled.
 - It does not read the tracing. The machine's own wording (rhythm, infarct and so on) is shown but never copied; a printed "acute MI" or ST elevation asks for an immediate look at the tracing.

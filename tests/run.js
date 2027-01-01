@@ -242,7 +242,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
 
   // 17. Check wording (Harper) runs on the device and fixes the HPC
   const http = require('http'), fs = require('fs'), ROOT = path.resolve(__dirname, '..');
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.gz': 'application/gzip', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.gz': 'application/gzip', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent(req.url.split('?')[0]), file = path.join(ROOT, rel === '/' ? 'index.html' : rel);
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
@@ -387,6 +387,24 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
     check('ECG: print over the grid is read too', e.date === '2026-02-11' && e.time === '16:05' && e.rate === '108' && e.pr === '148' && e.qrs === '94' && e.qt === '336' && e.axis === '37', JSON.stringify(e));
     await g.locator('#ecg-panel button', { hasText: 'Discard' }).click();
     check('ECG: Discard fills nothing', (await g.evaluate(() => edEcgLines().length)) === 0);
+  }
+  // Second look at the tracing (version 84): a simulated photo of a de-identified PTB-XL recording with atrial fibrillation.
+  {
+    const V = await g.evaluate(() => { const base = { cover: 1, score: 3, beats: 14, rate: 100, jump: 0.02, stf: { up: [], down: [] }, st: {}, prob: { af: 0, paced: 0, lbbb: 0, rbbb: 0, mi: 0, isch: 0, lvh: 0, abn: 0 } }; const v = (o, p, opt) => edEcgAI.verdict({ ...base, ...o, prob: { ...base.prob, ...p } }, opt || {});
+      const k = x => x.bad ? 'bad' : x.flags.map(f => f.key + ':' + f.level).join(); return [k(v({}, {})), k(v({ rate: 130 }, { af: 1 }, { rate: 100 })), k(v({ cover: 0.4 }, { af: 1 })), k(v({}, { lbbb: 0.97 }, { qrs: 90 })), k(v({}, { lbbb: 0.97 }, { qrs: 114 })), k(v({}, { lbbb: 0.97, mi: 0.9 }, { qrs: 150 })), k(v({ jump: 0.17 }, {})), k(v({}, { lvh: 0.9 }, { age: 9 })), k(v({}, { abn: 0.95 })), v({}, {}).limits, k(v({}, { mi: 0.9 }, { says: ['Pacemaker'], qrs: 170 })), k(v({}, { af: 0.2 }))]; });
+    check('ECG tracing: cross-checks (printed rate, poor trace, QRS width, irregular rhythm, children)', V.slice(0, 9).join(' ') === ' bad bad  lbbb:maybe lbbb:strong irreg:strong  abn:maybe' && V[10] === 'paced:strong' && V[11] === '', JSON.stringify(V));
+    check('ECG tracing: never claims normal and never clears a STEMI', /not a diagnosis/.test(V[9]) && /Never use it to rule out a STEMI/.test(V[9]));
+    const S = await g.evaluate(() => { const row = () => Array.from({ length: 1000 }, (_, i) => { const p = i % 80; return p >= 38 && p <= 42 ? [0.3, 1, 1.2, 0.4, -0.2][p - 38] : p > 42 && p < 60 ? 0.3 : 0; }), flat = () => Array.from({ length: 1000 }, (_, i) => { const p = i % 80; return p >= 38 && p <= 42 ? [0.3, 1, 1.2, 0.4, -0.2][p - 38] : 0; }); const rows = [flat(), row(), row(), flat()], at = []; for (let i = 40; i < 1000; i += 80) at.push(i); const st = edEcgAI.stLevels(rows, at, 90); return [st.II.st.toFixed(1), st.I.st.toFixed(1), edEcgAI.stFindings({ ...st, V2: st.I, V3: st.I, V5: st.I, V6: st.I, aVL: st.I }).up.join()]; });
+    check('ECG tracing: ST elevation of 3 mm is measured in the right leads', S.join('|') === '0.3|0.0|II,III,aVF', S.join('|'));
+    await g.evaluate(() => { edEcgClear(); document.getElementById('ecg').open = true; });
+    await g.setInputFiles('#ecg-file', path.join(__dirname, 'fixtures', 'ecg-af-simulated.jpg'));
+    await g.waitForSelector('#ecg-tracing .actions button', { timeout: 240000 });
+    const t = await g.textContent('#ecg-tracing');
+    check('ECG tracing: atrial fibrillation is flagged from a photo, on this device', /Flag: atrial fibrillation or flutter/.test(t) && /irregular/.test(t) && (await g.locator('#ecg-tracing canvas').count()) === 1, t.slice(0, 500));
+    check('ECG tracing: nothing enters the note until you agree', (await g.evaluate(() => edEcgLines().length)) === 0);
+    await g.locator('#ecg-tracing .ecg-flag', { hasText: 'atrial fibrillation' }).locator('button').click(); await g.waitForTimeout(200);
+    check('ECG tracing: "I agree" adds that one finding', /atrial fibrillation/.test((await g.evaluate(() => edEcgLines()[0])) || ''), await g.evaluate(() => edEcgLines()[0]));
+    await g.evaluate(() => edEcgClear()); check('ECG tracing: Clear removes it', (await g.locator('#ecg-tracing *').count()) === 0);
   }
   // Lab PDFs (version 76): the text inside the PDF is read directly, and the calculations follow automatically.
   {
