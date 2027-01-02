@@ -16,7 +16,7 @@ I=ids[okd];rows=torch.tensor(np.stack([np.array(D[str(i)]['rows'],np.float32)/10
 A=np.load('sig.npy',mmap_mode='r');B=np.load('chap/x.npy',mmap_mode='r');cl=page(torch.from_numpy(np.stack([(A[i] if i<len(A) else B[i-len(A)]) for i in I]).astype(np.float32)/1000));Pc,Mc=run(cl)
 # the app also refuses a page when the trace was followed poorly
 # the app's own rules are part of the test: SVT only at 120/min or more and not in a clearly irregular rhythm
-rate=np.array([D[str(i)]['rate'] or 0 for i in I]);jump=np.array([D[str(i)]['jump'] or 0 for i in I]);P[(rate<120)|(jump>=.15),K.index('svt')]*=.01
+rate=np.array([D[str(i)]['rate'] or 0 for i in I]);jump=np.array([D[str(i)]['jump'] or 0 for i in I]);P[(rate<120)|(jump>=.15),K.index('svt')]=0
 good=np.array([min(D[str(i)]['cover'])>=.6 and D[str(i)]['score']>=1.6 for i in I]);v=(fold[I]==9)&good;t=(fold[I]==10)&good;nt=(fold[ids]==10).sum();miss=int(nt-t.sum());print('test pages',nt,'not readable',miss)
 LAB=dict(af='Atrial fibrillation or flutter',flutter='Atrial flutter on its own',sinus='Sinus rhythm',svt='SVT',junc='Junctional rhythm',paced='Paced rhythm',avb1='First-degree AV block',avbhi='Second- or third-degree AV block',lbbb='LBBB',rbbb='RBBB',lafb='Left anterior fascicular block',lpfb='Left posterior fascicular block',wpw='Pre-excitation (WPW)',pvc='Ventricular ectopics',pac='Atrial ectopics',lvh='LVH',rvh='RVH',ami='Anterior infarct pattern',imi='Inferior infarct pattern',lmi='Lateral infarct pattern',pmi='Posterior infarct pattern',mi='Any infarct pattern',isch='Ischaemic ST/T changes',inj='Subendocardial injury',ste='ST elevation (labelled)',std='ST depression (labelled)',twi='T wave inversion',early='Early repolarisation',lowv='Low voltage QRS',abn='Anything not typical of normal')
 CRIT={'mi','ami','imi','lmi','pmi','isch','inj','ste','std','svt','avbhi'};MINOR={'pac','early','lowv','lafb'}  # sensitivity first for time-critical findings; fewer false alarms for minor ones
@@ -25,7 +25,9 @@ for k,n in enumerate(K):
     yv=Y[I[v],k];yt=Y[I[t],k];a,b=yv>=0,yt>=0;y,p=yv[a]>0,P[v][a,k];yy,pp=yt[b]>0,P[t][b,k]
     if y.sum()<5 or yy.sum()<5: out.append(dict(key=n,label=LAB[n],status='off',why='Too few cases in the test sets.',pos=int(yy.sum()),neg=int((~yy).sum())));continue
     # possible: best trade-off on validation patients above a floor for specificity. strong: 99% specificity.
-    c=np.unique(p);se=np.array([(p[y]>=x).mean() for x in c]);sp=np.array([(p[~y]<x).mean() for x in c]);ok=sp>=(.80 if n in CRIT else .92 if n in MINOR else .88);q=(se+(1. if n in CRIT else 1.3)*sp)*ok;lo=float(c[q.argmax()]);hi=float(np.quantile(p[~y],.99));hi=max(hi,lo+.05) if lo<.94 else max(hi,lo)
+    gate=p>0 if n=='svt' else np.ones(len(p),bool)  # judged among fast regular rhythms only, or the rate alone would decide
+    y0,p0=y,p;y,p=y[gate],p[gate];c=np.unique(p);se=np.array([(p[y]>=x).mean() for x in c]);sp=np.array([(p[~y]<x).mean() for x in c]);ok=sp>=(.80 if n in CRIT else .92 if n in MINOR else .88);q=(se+(1. if n in CRIT else 1.3)*sp)*ok;lo=float(c[q.argmax()]);hi=float(np.quantile(p[~y],.99));hi=max(hi,lo+.05) if lo<.94 else max(hi,lo)
+    y,p=y0,p0
     prev=(Y[alltest,k]==1).sum()/(Y[alltest,k]>=0).sum();r=full(yy,pp,lo,prev);rv=full(y,p,lo,prev,boot=20);s=full(yy,pp,hi,prev,boot=20);r.update(key=n,label=LAB[n],cut=[round(lo,3),round(hi,3)],strong=dict(sens=s['sens'],spec=s['spec']),clean=round(float(__import__('sklearn.metrics',fromlist=['x']).roc_auc_score(yy,Pc[t][b,k])),3),valbal=rv['bal'])
     why='' if r['pos']>=MINPOS else f"Only {r['pos']} cases in the test: too few to know.";
     if not why and min(r['bal'],rv['bal'])<80: why='Balanced accuracy below the 80% target.'

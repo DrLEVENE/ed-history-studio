@@ -1,0 +1,5 @@
+// Every simulated photo -> signals, with the app's own code. Keeps layout, scale and lead timing.
+const fs=require('fs'),path=require('path'),T=require(process.env.ED_TRACE||path.join(__dirname,'../../../ecgtrace.js'));const dir=process.argv[2],keep=process.argv[3]==='keep',out=fs.existsSync(dir+'.json')?JSON.parse(fs.readFileSync(dir+'.json')):{};
+for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.bin'))){const b=fs.readFileSync(dir+'/'+f),w=b.readInt32LE(0),h=b.readInt32LE(4),P=new Uint8Array(b.subarray(8,8+w*h)),g=new Uint8Array(b.subarray(8+w*h)),nm=f.slice(0,-4),q=nm.startsWith('L_')?nm.split('_'):null;let d=null;try{d=T.digitise(P,w,h,q?{green:g,speed:+q[2],gain:+q[3]}:{green:g})}catch(e){console.log(f,e.message)}
+if(d){const B=T.beats(d);out[nm]={rows:d.rows.map(r=>Array.from(r.sig).map(v=>Math.round(v*1000))),layout:d.sheet,sizes:d.sizes,cover:d.cover,pulses:d.pulses,pulseMm:d.pulseMm,score:d.score,rate:B.rate,jump:B.jump,at:B.at}}else out[nm]=null;if(!keep)fs.unlinkSync(dir+'/'+f)}
+fs.writeFileSync(dir+'.json',JSON.stringify(out));console.log(Object.keys(out).length,Object.values(out).filter(x=>!x).length+' failed');

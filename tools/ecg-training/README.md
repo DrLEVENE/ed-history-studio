@@ -7,3 +7,6 @@ Labels: AF = AFIB/AFLT; MI = any infarct class, mostly old; ISCH = ischaemic ST/
 
 ## Version 2 (app version 85)
 Order: `chap.py` (convert the Chapman-Shaoxing-Ningbo set), `lab2.py` (labels, patient split), `cls2.py` (30 findings, PR, QRS, QT, axis), `mkpages.py` + `page2.py` + `digall2.js` (simulated photos read by the app's own code), `tune.py` (fine-tune on photos of training patients), `report.py` (cut-offs on validation patients, results on test patients), `export.py`. Then `../build-validation.py` writes the app's settings and the accuracy page data. `evalp.py`, `cut.py`, `page.py` and `digall.js` are version 1. See `docs/PICTURE-READERS.md`.
+
+## Ten advanced patterns (app version 86)
+See `patterns/` and docs/PICTURE-READERS.md, part 8. `fit_local.py` is for labelled local cases.

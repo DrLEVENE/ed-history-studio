@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 86 · 1 January 2027
+- "Patterns to look for yourself" is now Advanced ECG Pattern Analysis. The app measures every lead of the photo and checks Wellens, De Winter, modified Sgarbossa, hyperacute T waves, Brugada type 1, high and low potassium, pericarditis, right heart strain and LV aneurysm against their published criteria. Research mode.
+  - Each pattern shows its leads, every criterion with the number behind it, what else it could be, what to ask, and how well it was tested. View affected leads, Show measurements, Confirm, Reject, Edit, Add to clinical note. The app never confirms anything.
+  - Caught / wrongly flagged: Wellens pattern 95% / 6.6%; De Winter pattern 96.7% / 2.4%; Modified Sgarbossa (LBBB or paced only) 73.3% / 24.4%; Hyperacute T waves 90% / 2.3%; Hyperkalaemia pattern 95% / 1.5%; Hypokalaemia pattern 95% / 11.5%; Pericarditis pattern 78.3% / 1.4%; Right heart strain pattern 96.7% / 9.1%; Brugada type 1 pattern 59.1% / 13.8%; Left ventricular aneurysm pattern 48.6% / 6.3%. Brugada and aneurysm were tested on real patients. The other eight were tested on engineered examples, which show that the reading works, not how many real patients would be found. Sgarbossa, Brugada and aneurysm are below the 80% target.
+- More sheets: 3 x 4 with or without a strip, 6 x 2 with or without a strip, and 12 x 1; 25 and 50 mm/s; 5, 10 and 20 mm/mV. The layout is recognised, and can be corrected.
+- Safety: an upside-down photo is recognised and turned; leads that do not fit the printed axis are refused; a lead where the line was lost is not measured. Landmarks can be moved by hand.
+- SVT is flagged less often: 75.3% caught, 0.5% wrongly flagged (was 90.4% and 9.5%). It had leaned almost only on a fast rate.
+- Fixed: Show annotations brings back the layers you had on.
+- The tally page covers the ten patterns, measurements can be saved as numbers only, and a script tests the patterns on labelled local cases. Report: docs/PICTURE-READERS.md, part 8.
+- Tests: 287 checks.
+
 ## Version 85 · 1 January 2027
 - ECG reader, second version. A larger network, trained on PTB-XL and on 43,868 patients of the Chapman-Shaoxing-Ningbo set, then taught on photos read by the app's own code. Split by patient; results are from people never used in training, through simulated photos.
   - 20 patterns are switched on. Caught / wrongly flagged: Atrial fibrillation or flutter 95.3% / 5.3%; Atrial flutter on its own 91.1% / 8.4%; SVT 90.4% / 9.5%; Paced rhythm 82.9% / 1.5%; First-degree AV block 89.8% / 7.5%; LBBB 94.2% / 1.5%; RBBB 97.7% / 1.8%; Left anterior fascicular block 90.6% / 5.2%; Ventricular ectopics 91.3% / 5.9%; Atrial ectopics 93.2% / 9.7%; LVH 84.1% / 11.6%; Anterior infarct pattern 89.2% / 17.5%; Inferior infarct pattern 74.1% / 14.2%; Ischaemic ST/T changes 88.4% / 21.6%; Subendocardial injury 93.5% / 11.2%; ST elevation (labelled) 80.3% / 16.2%; ST depression (labelled) 90.6% / 10.1%; T wave inversion 94.9% / 8.4%; Early repolarisation 84.4% / 6.6%; Low voltage QRS 78.6% / 6.7%.

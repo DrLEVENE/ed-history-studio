@@ -2,3 +2,6 @@ trace-v1.onnx, pattern-v1.onnx, pattern-v2.onnx: trained for ED History Studio o
 pattern-v2.onnx also uses: PTB-XL+ 1.0.1 (Strodthoff N, Mehari T, Nagel C, et al. PhysioNet, 2023), CC BY 4.0, for interval measurements; and A large scale 12-lead electrocardiogram database for arrhythmia study 1.0.0 (Zheng J, Guo H, Chu H. PhysioNet, 2022), CC BY 4.0.
 ort.wasm.min.js, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm: ONNX Runtime Web 1.31.1, Copyright (c) Microsoft Corporation, MIT License.
 tests/fixtures/ecg-af-simulated.jpg: simulated photo drawn from a de-identified PTB-XL recording, CC BY 4.0.
+norms.json: limits of normal measured from PTB-XL 1.0.3 recordings, CC BY 4.0.
+tests/fixtures/ecg-wellens-engineered.jpg, ecg-dewinter-6x2-engineered.jpg, ecg-50mm-engineered.jpg: de-identified PTB-XL recordings, CC BY 4.0, changed: ST segments and T waves were reshaped to imitate a pattern, then drawn as a simulated photo. They do not show patients with these conditions.
+Brugada-HUCA 2.0.0 (PhysioNet), CC BY-SA 4.0, was used for testing only and is not included.
