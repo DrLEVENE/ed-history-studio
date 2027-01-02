@@ -1,0 +1,28 @@
+// A second look at an adult PA chest X-ray, on this device. Nothing is uploaded and the picture is not kept.
+// Network: DenseNet-121 from torchxrayvision (Cohen et al., 2022, Apache 2.0); we retrained its last block on NIH ChestX-ray14 training patients
+// and tested it on the official NIH test patients. Of 12 findings tested, only heart size on a PA film was good enough to show.
+// Which findings may be shown, and their cut-offs, come from vendor/cxr/model.json, written by the test scripts from measured results only.
+(function (root) {
+  'use strict';
+  let loading = null; const A = () => root.edEcgAI;
+  function load() { return loading = loading || (async () => { const o = await A().ort(), m = await A().manifest('vendor/cxr/model.json'); return { m, net: await A().session(o, 'vendor/cxr/' + m.file) }; })().catch(e => { loading = null; throw e; }); }
+  // Middle square, grey, brightness stretched to the middle 98%, 224 x 224: the same steps as in the tests (tools/cxr/run.py).
+  function prepare(canvas) {
+    const n = Math.min(canvas.width, canvas.height), ox = (canvas.width - n) / 2, oy = (canvas.height - n) / 2; let c = canvas, s = n, x = ox, y = oy; while (s > 448) { const h = Math.max(448, Math.round(s / 2)), d = document.createElement('canvas'); d.width = d.height = h; const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, x, y, s, s, 0, 0, h, h); c = d; s = h; x = y = 0; }
+    const f = document.createElement('canvas'); f.width = f.height = 224; const g = f.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(c, x, y, s, s, 0, 0, 224, 224); return { px: g.getImageData(0, 0, 224, 224).data };
+  }
+  function tensor(d) { const N = 224 * 224, a = new Float32Array(N); let col = 0; for (let i = 0; i < N; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; a[i] = 0.299 * r + 0.587 * g + 0.114 * b; col += Math.max(r, g, b) - Math.min(r, g, b); } const t = Float32Array.from(a).sort(), lo = t[N * 0.01 | 0], hi = t[N * 0.99 | 0], k = 255 / Math.max(1, hi - lo); for (let i = 0; i < N; i++) a[i] = (Math.max(0, Math.min(255, (a[i] - lo) * k)) / 255 * 2 - 1) * 1024; return { a, range: hi - lo, colour: col / N }; }
+  async function analyse(canvas, opt) {
+    opt = opt || {}; const say = opt.progress || (() => { }); say('Loading the chest reader (about ' + (opt.mb || 14) + ' MB the first time)…'); const M = await Promise.race([load(), new Promise((_, no) => setTimeout(() => no(new Error('it took too long to load. Check the connection and try again.')), 240000))]);
+    const P = prepare(canvas), T = tensor(P.px); if (T.range < 40) throw new Error('there is too little contrast. Take the photo again.'); if (T.colour > 60) throw new Error('this does not look like an X-ray (it is in colour).'); say('Looking at the film…'); const o = await M.net.run({ x: new root.ort.Tensor('float32', T.a, [1, 1, 224, 224]) });
+    return verdict(Array.from(o.p.data), M.m);
+  }
+  // finding in the model -> [words, checklist item, checklist option, advice, colour when strong]
+  const TEXT = { Pneumothorax: ['pneumothorax', 'pleura', 'pneumothorax', 'Look for a pleural edge with no lung markings beyond it. If the patient is unstable, treat first.', 'red'], Effusion: ['pleural effusion', 'pleura', 'pleural effusion', 'Look for a blunted angle or a meniscus.', 'orange'], Cardiomegaly: ['cardiomegaly', 'heart', 'cardiomegaly', 'Measure the cardiothoracic ratio: over half on a PA film.', 'orange'], Edema: ['pulmonary oedema', 'lungs', 'pulmonary oedema', 'Look for upper lobe diversion, septal lines and perihilar shadowing.', 'orange'], Consolidation: ['consolidation', 'lungs', 'consolidation', 'Look for air bronchograms and a lost heart or diaphragm border.', 'orange'], Pneumonia: ['pneumonic change', 'lungs', 'consolidation', 'Look for consolidation that fits the history.', 'orange'], Atelectasis: ['collapse (atelectasis)', 'lungs', 'collapse (atelectasis)', 'Look for volume loss and shifted fissures.', 'orange'], Mass: ['a lung mass', 'lungs', 'pulmonary nodule or mass', 'Compare with old films. Needs a formal report.', 'orange'], Nodule: ['a lung nodule', 'lungs', 'pulmonary nodule or mass', 'Compare with old films. Needs a formal report.', 'orange'], Emphysema: ['hyperinflation or emphysema', 'lungs', 'hyperinflation', 'Count the ribs and look for flat diaphragms.', 'yellow'], Fibrosis: ['interstitial change or fibrosis', 'lungs', 'interstitial opacities', 'Look for reticular shadowing and volume loss.', 'yellow'], Pleural_Thickening: ['pleural thickening', 'pleura', 'pleural thickening', 'Compare with old films.', 'yellow'] };
+  function verdict(p, M) {
+    const flags = []; M.names.forEach((n, i) => { const c = M.cut[n], T = TEXT[n]; if (!c || !T || p[i] < c[0]) return; const strong = p[i] >= c[1]; flags.push({ key: n, color: strong ? T[4] : T[4] === 'red' ? 'orange' : 'yellow', label: strong ? (T[4] === 'red' ? 'Potentially critical' : 'Significant') : 'Uncertain', strong, title: (strong ? '' : 'possible ') + T[0], text: T[3], item: [T[1], T[2]] }); });
+    const rank = { red: 0, orange: 1, yellow: 2 }; flags.sort((a, b) => rank[a.color] - rank[b.color]);
+    return { flags, p, limits: 'This looks at heart size only. It does not check for ' + M.notChecked + '. It can be wrong either way and has not been tested on patients here. Never use it to clear a film or to discharge anyone.' };
+  }
+  const api = { analyse, verdict, prepare, tensor, TEXT }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.edCxrAI = api;
+})(typeof window !== 'undefined' ? window : globalThis);

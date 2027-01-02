@@ -1,0 +1,1669 @@
+{
+ "date": "1 January 2027",
+ "ecgVersion": "2",
+ "cxrVersion": "1",
+ "groups": [
+  {
+   "title": "ECG tracing",
+   "intro": [
+    "Tested on 1855 simulated photos of recordings from people never used in training (PTB-XL, Germany, and Chapman-Shaoxing-Ningbo, China), read by the same code the app runs. Labels come from cardiologists or physicians. Real phone photos will probably do worse.",
+    "Of 218 ECGs labelled normal, 33.9% got at least one flag and 7.8% got a strong one.",
+    "The rule for choosing cut-offs was changed once after a first look at these results, to favour sensitivity for urgent findings. The cut-offs themselves came from other patients. Treat the figures as slightly optimistic.",
+    "Infarct patterns here are mostly old infarcts. Acute STEMI was not labelled separately, so it was not tested."
+   ],
+   "cannot": {
+    "n": 0,
+    "total": 1855
+   },
+   "rows": [
+    {
+     "pos": 358,
+     "neg": 1497,
+     "sens": 95.3,
+     "sensCI": [
+      92.5,
+      97.0
+     ],
+     "spec": 94.7,
+     "specCI": [
+      93.4,
+      95.7
+     ],
+     "bal": 95.0,
+     "balCI": [
+      93.7,
+      96.1
+     ],
+     "ppv": 78.8,
+     "npv": 99.0,
+     "f1": 0.862,
+     "fpr": 5.3,
+     "fnr": 4.7,
+     "auroc": 0.985,
+     "aurocCI": [
+      0.976,
+      0.991
+     ],
+     "auprc": 0.953,
+     "prev": 17.2,
+     "key": "af",
+     "label": "Atrial fibrillation or flutter",
+     "status": "on",
+     "before": {
+      "sens": 89.0,
+      "bal": 92.1
+     }
+    },
+    {
+     "pos": 45,
+     "neg": 1634,
+     "sens": 91.1,
+     "sensCI": [
+      79.3,
+      96.5
+     ],
+     "spec": 91.6,
+     "specCI": [
+      90.2,
+      92.9
+     ],
+     "bal": 91.4,
+     "balCI": [
+      86.8,
+      95.0
+     ],
+     "ppv": 8.0,
+     "npv": 99.9,
+     "f1": 0.147,
+     "fpr": 8.4,
+     "fnr": 8.9,
+     "auroc": 0.958,
+     "aurocCI": [
+      0.911,
+      0.987
+     ],
+     "auprc": 0.605,
+     "prev": 0.8,
+     "key": "flutter",
+     "label": "Atrial flutter on its own",
+     "status": "on"
+    },
+    {
+     "pos": 1334,
+     "neg": 482,
+     "sens": 96.0,
+     "sensCI": [
+      94.8,
+      96.9
+     ],
+     "spec": 94.6,
+     "specCI": [
+      92.2,
+      96.3
+     ],
+     "bal": 95.3,
+     "balCI": [
+      94.2,
+      96.5
+     ],
+     "ppv": 98.6,
+     "npv": 86.0,
+     "f1": 0.973,
+     "fpr": 5.4,
+     "fnr": 4.0,
+     "auroc": 0.989,
+     "aurocCI": [
+      0.984,
+      0.993
+     ],
+     "auprc": 0.995,
+     "prev": 79.5,
+     "key": "sinus",
+     "label": "Sinus rhythm",
+     "status": "on"
+    },
+    {
+     "pos": 73,
+     "neg": 1782,
+     "sens": 90.4,
+     "sensCI": [
+      81.5,
+      95.3
+     ],
+     "spec": 90.5,
+     "specCI": [
+      89.1,
+      91.8
+     ],
+     "bal": 90.5,
+     "balCI": [
+      86.3,
+      93.6
+     ],
+     "ppv": 13.4,
+     "npv": 99.8,
+     "f1": 0.234,
+     "fpr": 9.5,
+     "fnr": 9.6,
+     "auroc": 0.978,
+     "aurocCI": [
+      0.964,
+      0.988
+     ],
+     "auprc": 0.827,
+     "prev": 1.6,
+     "key": "svt",
+     "label": "SVT",
+     "status": "on"
+    },
+    {
+     "pos": 19,
+     "neg": 1797,
+     "sens": 94.7,
+     "sensCI": [
+      75.4,
+      99.1
+     ],
+     "spec": 96.4,
+     "specCI": [
+      95.5,
+      97.2
+     ],
+     "bal": 95.6,
+     "balCI": [
+      90.1,
+      98.6
+     ],
+     "ppv": 7.4,
+     "npv": 100.0,
+     "f1": 0.137,
+     "fpr": 3.6,
+     "fnr": 5.3,
+     "auroc": 0.993,
+     "aurocCI": [
+      0.984,
+      0.998
+     ],
+     "auprc": 0.752,
+     "prev": 0.3,
+     "key": "junc",
+     "label": "Junctional rhythm",
+     "status": "off",
+     "why": "Only 19 cases in the test: too few to know."
+    },
+    {
+     "pos": 70,
+     "neg": 1785,
+     "sens": 82.9,
+     "sensCI": [
+      72.4,
+      89.9
+     ],
+     "spec": 98.5,
+     "specCI": [
+      97.8,
+      99.0
+     ],
+     "bal": 90.7,
+     "balCI": [
+      86.3,
+      95.1
+     ],
+     "ppv": 55.3,
+     "npv": 99.6,
+     "f1": 0.663,
+     "fpr": 1.5,
+     "fnr": 17.1,
+     "auroc": 0.969,
+     "aurocCI": [
+      0.938,
+      0.988
+     ],
+     "auprc": 0.848,
+     "prev": 2.2,
+     "key": "paced",
+     "label": "Paced rhythm",
+     "status": "on",
+     "before": {
+      "sens": 66.7,
+      "bal": 82.7
+     }
+    },
+    {
+     "pos": 88,
+     "neg": 1767,
+     "sens": 89.8,
+     "sensCI": [
+      81.7,
+      94.5
+     ],
+     "spec": 92.5,
+     "specCI": [
+      91.1,
+      93.6
+     ],
+     "bal": 91.1,
+     "balCI": [
+      87.7,
+      94.1
+     ],
+     "ppv": 27.5,
+     "npv": 99.7,
+     "f1": 0.42,
+     "fpr": 7.5,
+     "fnr": 10.2,
+     "auroc": 0.971,
+     "aurocCI": [
+      0.959,
+      0.98
+     ],
+     "auprc": 0.661,
+     "prev": 3.1,
+     "key": "avb1",
+     "label": "First-degree AV block",
+     "status": "on"
+    },
+    {
+     "pos": 26,
+     "neg": 1812,
+     "sens": 80.8,
+     "sensCI": [
+      62.1,
+      91.5
+     ],
+     "spec": 96.2,
+     "specCI": [
+      95.2,
+      97.0
+     ],
+     "bal": 88.5,
+     "balCI": [
+      79.1,
+      94.5
+     ],
+     "ppv": 7.9,
+     "npv": 99.9,
+     "f1": 0.145,
+     "fpr": 3.8,
+     "fnr": 19.2,
+     "auroc": 0.962,
+     "aurocCI": [
+      0.926,
+      0.987
+     ],
+     "auprc": 0.572,
+     "prev": 0.4,
+     "key": "avbhi",
+     "label": "Second- or third-degree AV block",
+     "status": "off",
+     "why": "Only 26 cases in the test: too few to know."
+    },
+    {
+     "pos": 69,
+     "neg": 1770,
+     "sens": 94.2,
+     "sensCI": [
+      86.0,
+      97.7
+     ],
+     "spec": 98.5,
+     "specCI": [
+      97.9,
+      99.0
+     ],
+     "bal": 96.4,
+     "balCI": [
+      93.4,
+      98.7
+     ],
+     "ppv": 41.2,
+     "npv": 99.9,
+     "f1": 0.573,
+     "fpr": 1.5,
+     "fnr": 5.8,
+     "auroc": 0.997,
+     "aurocCI": [
+      0.995,
+      0.998
+     ],
+     "auprc": 0.926,
+     "prev": 1.1,
+     "key": "lbbb",
+     "label": "LBBB",
+     "status": "on",
+     "before": {
+      "sens": 95.9,
+      "bal": 95.9
+     }
+    },
+    {
+     "pos": 88,
+     "neg": 1734,
+     "sens": 97.7,
+     "sensCI": [
+      92.1,
+      99.4
+     ],
+     "spec": 98.2,
+     "specCI": [
+      97.4,
+      98.7
+     ],
+     "bal": 97.9,
+     "balCI": [
+      95.9,
+      99.2
+     ],
+     "ppv": 56.9,
+     "npv": 99.9,
+     "f1": 0.719,
+     "fpr": 1.8,
+     "fnr": 2.3,
+     "auroc": 0.996,
+     "aurocCI": [
+      0.994,
+      0.998
+     ],
+     "auprc": 0.921,
+     "prev": 2.4,
+     "key": "rbbb",
+     "label": "RBBB",
+     "status": "on",
+     "before": {
+      "sens": 94.2,
+      "bal": 96.4
+     }
+    },
+    {
+     "pos": 96,
+     "neg": 1759,
+     "sens": 90.6,
+     "sensCI": [
+      83.1,
+      95.0
+     ],
+     "spec": 94.8,
+     "specCI": [
+      93.7,
+      95.8
+     ],
+     "bal": 92.7,
+     "balCI": [
+      89.7,
+      95.3
+     ],
+     "ppv": 35.4,
+     "npv": 99.7,
+     "f1": 0.509,
+     "fpr": 5.2,
+     "fnr": 9.4,
+     "auroc": 0.977,
+     "aurocCI": [
+      0.967,
+      0.985
+     ],
+     "auprc": 0.714,
+     "prev": 3.0,
+     "key": "lafb",
+     "label": "Left anterior fascicular block",
+     "status": "on"
+    },
+    {
+     "pos": 18,
+     "neg": 1837,
+     "sens": 94.4,
+     "sensCI": [
+      74.2,
+      99.0
+     ],
+     "spec": 89.2,
+     "specCI": [
+      87.7,
+      90.6
+     ],
+     "bal": 91.8,
+     "balCI": [
+      86.1,
+      95.2
+     ],
+     "ppv": 2.4,
+     "npv": 100.0,
+     "f1": 0.047,
+     "fpr": 10.8,
+     "fnr": 5.6,
+     "auroc": 0.973,
+     "aurocCI": [
+      0.954,
+      0.986
+     ],
+     "auprc": 0.393,
+     "prev": 0.3,
+     "key": "lpfb",
+     "label": "Left posterior fascicular block",
+     "status": "off",
+     "why": "Only 18 cases in the test: too few to know."
+    },
+    {
+     "pos": 18,
+     "neg": 1837,
+     "sens": 77.8,
+     "sensCI": [
+      54.8,
+      91.0
+     ],
+     "spec": 95.1,
+     "specCI": [
+      94.0,
+      96.0
+     ],
+     "bal": 86.4,
+     "balCI": [
+      77.6,
+      95.0
+     ],
+     "ppv": 4.3,
+     "npv": 99.9,
+     "f1": 0.081,
+     "fpr": 4.9,
+     "fnr": 22.2,
+     "auroc": 0.893,
+     "aurocCI": [
+      0.768,
+      0.981
+     ],
+     "auprc": 0.573,
+     "prev": 0.3,
+     "key": "wpw",
+     "label": "Pre-excitation (WPW)",
+     "status": "off",
+     "why": "Only 18 cases in the test: too few to know."
+    },
+    {
+     "pos": 103,
+     "neg": 1752,
+     "sens": 91.3,
+     "sensCI": [
+      84.2,
+      95.3
+     ],
+     "spec": 94.1,
+     "specCI": [
+      92.9,
+      95.1
+     ],
+     "bal": 92.7,
+     "balCI": [
+      89.6,
+      94.9
+     ],
+     "ppv": 37.8,
+     "npv": 99.6,
+     "f1": 0.535,
+     "fpr": 5.9,
+     "fnr": 8.7,
+     "auroc": 0.981,
+     "aurocCI": [
+      0.972,
+      0.988
+     ],
+     "auprc": 0.816,
+     "prev": 3.8,
+     "key": "pvc",
+     "label": "Ventricular ectopics",
+     "status": "on"
+    },
+    {
+     "pos": 74,
+     "neg": 1781,
+     "sens": 93.2,
+     "sensCI": [
+      85.1,
+      97.1
+     ],
+     "spec": 90.3,
+     "specCI": [
+      88.8,
+      91.6
+     ],
+     "bal": 91.8,
+     "balCI": [
+      88.6,
+      94.5
+     ],
+     "ppv": 20.0,
+     "npv": 99.8,
+     "f1": 0.329,
+     "fpr": 9.7,
+     "fnr": 6.8,
+     "auroc": 0.957,
+     "aurocCI": [
+      0.924,
+      0.981
+     ],
+     "auprc": 0.635,
+     "prev": 2.5,
+     "key": "pac",
+     "label": "Atrial ectopics",
+     "status": "on"
+    },
+    {
+     "pos": 107,
+     "neg": 1637,
+     "sens": 84.1,
+     "sensCI": [
+      76.0,
+      89.8
+     ],
+     "spec": 88.4,
+     "specCI": [
+      86.8,
+      89.9
+     ],
+     "bal": 86.3,
+     "balCI": [
+      82.8,
+      89.8
+     ],
+     "ppv": 26.7,
+     "npv": 99.1,
+     "f1": 0.405,
+     "fpr": 11.6,
+     "fnr": 15.9,
+     "auroc": 0.924,
+     "aurocCI": [
+      0.897,
+      0.95
+     ],
+     "auprc": 0.569,
+     "prev": 4.8,
+     "key": "lvh",
+     "label": "LVH",
+     "status": "on",
+     "before": {
+      "sens": 73.0,
+      "bal": 79.7
+     }
+    },
+    {
+     "pos": 26,
+     "neg": 1829,
+     "sens": 88.5,
+     "sensCI": [
+      71.0,
+      96.0
+     ],
+     "spec": 89.2,
+     "specCI": [
+      87.7,
+      90.5
+     ],
+     "bal": 88.8,
+     "balCI": [
+      82.7,
+      93.5
+     ],
+     "ppv": 3.2,
+     "npv": 99.9,
+     "f1": 0.062,
+     "fpr": 10.8,
+     "fnr": 11.5,
+     "auroc": 0.961,
+     "aurocCI": [
+      0.922,
+      0.986
+     ],
+     "auprc": 0.454,
+     "prev": 0.4,
+     "key": "rvh",
+     "label": "RVH",
+     "status": "off",
+     "why": "Only 26 cases in the test: too few to know."
+    },
+    {
+     "pos": 166,
+     "neg": 703,
+     "sens": 89.2,
+     "sensCI": [
+      83.5,
+      93.0
+     ],
+     "spec": 82.5,
+     "specCI": [
+      79.5,
+      85.1
+     ],
+     "bal": 85.8,
+     "balCI": [
+      82.7,
+      88.7
+     ],
+     "ppv": 43.2,
+     "npv": 98.1,
+     "f1": 0.582,
+     "fpr": 17.5,
+     "fnr": 10.8,
+     "auroc": 0.926,
+     "aurocCI": [
+      0.902,
+      0.946
+     ],
+     "auprc": 0.746,
+     "prev": 13.0,
+     "key": "ami",
+     "label": "Anterior infarct pattern",
+     "status": "on"
+    },
+    {
+     "pos": 170,
+     "neg": 698,
+     "sens": 74.1,
+     "sensCI": [
+      67.1,
+      80.1
+     ],
+     "spec": 85.8,
+     "specCI": [
+      83.0,
+      88.2
+     ],
+     "bal": 80.0,
+     "balCI": [
+      76.7,
+      83.5
+     ],
+     "ppv": 47.4,
+     "npv": 95.1,
+     "f1": 0.578,
+     "fpr": 14.2,
+     "fnr": 25.9,
+     "auroc": 0.877,
+     "aurocCI": [
+      0.851,
+      0.903
+     ],
+     "auprc": 0.664,
+     "prev": 14.7,
+     "key": "imi",
+     "label": "Inferior infarct pattern",
+     "status": "on"
+    },
+    {
+     "pos": 72,
+     "neg": 796,
+     "sens": 72.2,
+     "sensCI": [
+      61.0,
+      81.2
+     ],
+     "spec": 84.4,
+     "specCI": [
+      81.7,
+      86.8
+     ],
+     "bal": 78.3,
+     "balCI": [
+      72.7,
+      83.4
+     ],
+     "ppv": 18.1,
+     "npv": 98.5,
+     "f1": 0.289,
+     "fpr": 15.6,
+     "fnr": 27.8,
+     "auroc": 0.881,
+     "aurocCI": [
+      0.829,
+      0.923
+     ],
+     "auprc": 0.597,
+     "prev": 4.5,
+     "key": "lmi",
+     "label": "Lateral infarct pattern",
+     "status": "off",
+     "why": "Balanced accuracy below the 80% target."
+    },
+    {
+     "pos": 10,
+     "neg": 858,
+     "sens": 60.0,
+     "sensCI": [
+      31.3,
+      83.2
+     ],
+     "spec": 92.7,
+     "specCI": [
+      90.7,
+      94.2
+     ],
+     "bal": 76.3,
+     "balCI": [
+      60.7,
+      91.3
+     ],
+     "ppv": 3.6,
+     "npv": 99.8,
+     "f1": 0.068,
+     "fpr": 7.3,
+     "fnr": 40.0,
+     "auroc": 0.776,
+     "aurocCI": [
+      0.586,
+      0.933
+     ],
+     "auprc": 0.26,
+     "prev": 0.5,
+     "key": "pmi",
+     "label": "Posterior infarct pattern",
+     "status": "off",
+     "why": "Only 10 cases in the test: too few to know."
+    },
+    {
+     "pos": 325,
+     "neg": 554,
+     "sens": 78.5,
+     "sensCI": [
+      73.7,
+      82.6
+     ],
+     "spec": 77.6,
+     "specCI": [
+      74.0,
+      80.9
+     ],
+     "bal": 78.0,
+     "balCI": [
+      75.1,
+      81.1
+     ],
+     "ppv": 54.7,
+     "npv": 91.3,
+     "f1": 0.645,
+     "fpr": 22.4,
+     "fnr": 21.5,
+     "auroc": 0.873,
+     "aurocCI": [
+      0.848,
+      0.896
+     ],
+     "auprc": 0.81,
+     "prev": 25.6,
+     "key": "mi",
+     "label": "Any infarct pattern",
+     "status": "off",
+     "why": "Balanced accuracy below the 80% target.",
+     "before": {
+      "sens": 53.0,
+      "bal": 70.5
+     }
+    },
+    {
+     "pos": 172,
+     "neg": 696,
+     "sens": 88.4,
+     "sensCI": [
+      82.7,
+      92.3
+     ],
+     "spec": 78.4,
+     "specCI": [
+      75.2,
+      81.3
+     ],
+     "bal": 83.4,
+     "balCI": [
+      80.5,
+      86.4
+     ],
+     "ppv": 40.6,
+     "npv": 97.6,
+     "f1": 0.556,
+     "fpr": 21.6,
+     "fnr": 11.6,
+     "auroc": 0.903,
+     "aurocCI": [
+      0.877,
+      0.925
+     ],
+     "auprc": 0.712,
+     "prev": 14.3,
+     "key": "isch",
+     "label": "Ischaemic ST/T changes",
+     "status": "on",
+     "before": {
+      "sens": 78.5,
+      "bal": 82.7
+     }
+    },
+    {
+     "pos": 31,
+     "neg": 837,
+     "sens": 93.5,
+     "sensCI": [
+      79.3,
+      98.2
+     ],
+     "spec": 88.8,
+     "specCI": [
+      86.5,
+      90.7
+     ],
+     "bal": 91.2,
+     "balCI": [
+      86.5,
+      94.7
+     ],
+     "ppv": 10.6,
+     "npv": 99.9,
+     "f1": 0.191,
+     "fpr": 11.2,
+     "fnr": 6.5,
+     "auroc": 0.969,
+     "aurocCI": [
+      0.947,
+      0.988
+     ],
+     "auprc": 0.654,
+     "prev": 1.4,
+     "key": "inj",
+     "label": "Subendocardial injury",
+     "status": "on"
+    },
+    {
+     "pos": 66,
+     "neg": 797,
+     "sens": 80.3,
+     "sensCI": [
+      69.2,
+      88.1
+     ],
+     "spec": 83.8,
+     "specCI": [
+      81.1,
+      86.2
+     ],
+     "bal": 82.1,
+     "balCI": [
+      77.1,
+      86.5
+     ],
+     "ppv": 8.3,
+     "npv": 99.6,
+     "f1": 0.15,
+     "fpr": 16.2,
+     "fnr": 19.7,
+     "auroc": 0.905,
+     "aurocCI": [
+      0.869,
+      0.936
+     ],
+     "auprc": 0.554,
+     "prev": 1.8,
+     "key": "ste",
+     "label": "ST elevation (labelled)",
+     "status": "on"
+    },
+    {
+     "pos": 96,
+     "neg": 1065,
+     "sens": 90.6,
+     "sensCI": [
+      83.1,
+      95.0
+     ],
+     "spec": 89.9,
+     "specCI": [
+      87.9,
+      91.5
+     ],
+     "bal": 90.2,
+     "balCI": [
+      87.0,
+      93.0
+     ],
+     "ppv": 32.4,
+     "npv": 99.4,
+     "f1": 0.478,
+     "fpr": 10.1,
+     "fnr": 9.4,
+     "auroc": 0.957,
+     "aurocCI": [
+      0.939,
+      0.973
+     ],
+     "auprc": 0.741,
+     "prev": 5.1,
+     "key": "std",
+     "label": "ST depression (labelled)",
+     "status": "on"
+    },
+    {
+     "pos": 78,
+     "neg": 983,
+     "sens": 94.9,
+     "sensCI": [
+      87.5,
+      98.0
+     ],
+     "spec": 91.6,
+     "specCI": [
+      89.7,
+      93.1
+     ],
+     "bal": 93.2,
+     "balCI": [
+      90.4,
+      95.4
+     ],
+     "ppv": 42.8,
+     "npv": 99.6,
+     "f1": 0.59,
+     "fpr": 8.4,
+     "fnr": 5.1,
+     "auroc": 0.976,
+     "aurocCI": [
+      0.961,
+      0.986
+     ],
+     "auprc": 0.801,
+     "prev": 6.2,
+     "key": "twi",
+     "label": "T wave inversion",
+     "status": "on"
+    },
+    {
+     "pos": 32,
+     "neg": 1173,
+     "sens": 84.4,
+     "sensCI": [
+      68.2,
+      93.1
+     ],
+     "spec": 93.4,
+     "specCI": [
+      91.8,
+      94.6
+     ],
+     "bal": 88.9,
+     "balCI": [
+      82.3,
+      94.8
+     ],
+     "ppv": 7.3,
+     "npv": 99.9,
+     "f1": 0.135,
+     "fpr": 6.6,
+     "fnr": 15.6,
+     "auroc": 0.97,
+     "aurocCI": [
+      0.954,
+      0.983
+     ],
+     "auprc": 0.494,
+     "prev": 0.6,
+     "key": "early",
+     "label": "Early repolarisation",
+     "status": "on"
+    },
+    {
+     "pos": 70,
+     "neg": 1141,
+     "sens": 78.6,
+     "sensCI": [
+      67.6,
+      86.6
+     ],
+     "spec": 93.3,
+     "specCI": [
+      91.7,
+      94.6
+     ],
+     "bal": 86.0,
+     "balCI": [
+      81.4,
+      90.5
+     ],
+     "ppv": 21.6,
+     "npv": 99.5,
+     "f1": 0.339,
+     "fpr": 6.7,
+     "fnr": 21.4,
+     "auroc": 0.956,
+     "aurocCI": [
+      0.94,
+      0.971
+     ],
+     "auprc": 0.574,
+     "prev": 2.3,
+     "key": "lowv",
+     "label": "Low voltage QRS",
+     "status": "on"
+    },
+    {
+     "pos": 650,
+     "neg": 218,
+     "sens": 78.2,
+     "sensCI": [
+      74.8,
+      81.2
+     ],
+     "spec": 95.9,
+     "specCI": [
+      92.3,
+      97.8
+     ],
+     "bal": 87.0,
+     "balCI": [
+      84.8,
+      88.9
+     ],
+     "ppv": 96.4,
+     "npv": 75.7,
+     "f1": 0.863,
+     "fpr": 4.1,
+     "fnr": 21.8,
+     "auroc": 0.946,
+     "aurocCI": [
+      0.929,
+      0.959
+     ],
+     "auprc": 0.982,
+     "prev": 58.5,
+     "key": "abn",
+     "label": "Anything not typical of normal",
+     "status": "on",
+     "before": {
+      "sens": 86.8,
+      "bal": 86.2
+     }
+    }
+   ],
+   "foot": "* Predictive values and F1 use how common each finding was in the whole source set. They will differ in your patients."
+  },
+  {
+   "title": "Chest X-ray, adults",
+   "intro": [
+    "Tested on 4779 films from the official NIH test patients (United States), none used in training. Heart size was tested on PA films only. The NIH labels were taken from written reports by software, so some are wrong.",
+    "The choice to keep only heart size, and only on PA films, was made after seeing these results, so its figure may be slightly optimistic.",
+    "Of 727 PA films with no finding, 18.3% were flagged for heart size."
+   ],
+   "rows": [
+    {
+     "pos": 536,
+     "neg": 4243,
+     "sens": 70.3,
+     "sensCI": [
+      66.3,
+      74.0
+     ],
+     "spec": 64.9,
+     "specCI": [
+      63.5,
+      66.4
+     ],
+     "bal": 67.6,
+     "balCI": [
+      65.7,
+      69.6
+     ],
+     "ppv": 18.9,
+     "npv": 95.0,
+     "f1": 0.298,
+     "fpr": 35.1,
+     "fnr": 29.7,
+     "auroc": 0.737,
+     "aurocCI": [
+      0.716,
+      0.758
+     ],
+     "auprc": 0.24,
+     "prev": 10.4,
+     "key": "Pneumothorax",
+     "label": "Pneumothorax",
+     "photo": {
+      "sens": 65.5,
+      "fpr": 35.8,
+      "bal": 64.9,
+      "auroc": 0.712
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 894,
+     "neg": 3885,
+     "sens": 83.2,
+     "sensCI": [
+      80.6,
+      85.5
+     ],
+     "spec": 55.0,
+     "specCI": [
+      53.4,
+      56.5
+     ],
+     "bal": 69.1,
+     "balCI": [
+      67.7,
+      70.5
+     ],
+     "ppv": 29.1,
+     "npv": 93.6,
+     "f1": 0.432,
+     "fpr": 45.0,
+     "fnr": 16.8,
+     "auroc": 0.769,
+     "aurocCI": [
+      0.753,
+      0.785
+     ],
+     "auprc": 0.425,
+     "prev": 18.2,
+     "key": "Effusion",
+     "label": "Pleural effusion",
+     "photo": {
+      "sens": 81.4,
+      "fpr": 45.7,
+      "bal": 67.9,
+      "auroc": 0.76
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 139,
+     "neg": 2084,
+     "sens": 89.2,
+     "sensCI": [
+      83.0,
+      93.4
+     ],
+     "spec": 82.1,
+     "specCI": [
+      80.4,
+      83.7
+     ],
+     "bal": 85.7,
+     "balCI": [
+      82.8,
+      88.5
+     ],
+     "ppv": 18.0,
+     "npv": 99.4,
+     "f1": 0.299,
+     "fpr": 17.9,
+     "fnr": 10.8,
+     "auroc": 0.929,
+     "aurocCI": [
+      0.91,
+      0.947
+     ],
+     "auprc": 0.513,
+     "prev": 4.2,
+     "key": "Cardiomegaly",
+     "label": "Cardiomegaly, PA films only",
+     "photo": {
+      "sens": 82.0,
+      "fpr": 17.1,
+      "bal": 82.4,
+      "auroc": 0.917
+     },
+     "status": "on"
+    },
+    {
+     "pos": 286,
+     "neg": 4493,
+     "sens": 87.8,
+     "sensCI": [
+      83.5,
+      91.1
+     ],
+     "spec": 58.9,
+     "specCI": [
+      57.4,
+      60.3
+     ],
+     "bal": 73.3,
+     "balCI": [
+      71.2,
+      75.4
+     ],
+     "ppv": 7.4,
+     "npv": 99.2,
+     "f1": 0.137,
+     "fpr": 41.1,
+     "fnr": 12.2,
+     "auroc": 0.824,
+     "aurocCI": [
+      0.801,
+      0.846
+     ],
+     "auprc": 0.207,
+     "prev": 3.6,
+     "key": "Edema",
+     "label": "Pulmonary oedema",
+     "photo": {
+      "sens": 87.4,
+      "fpr": 45.0,
+      "bal": 71.2,
+      "auroc": 0.799
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 351,
+     "neg": 4428,
+     "sens": 80.6,
+     "sensCI": [
+      76.2,
+      84.4
+     ],
+     "spec": 50.5,
+     "specCI": [
+      49.1,
+      52.0
+     ],
+     "bal": 65.6,
+     "balCI": [
+      63.4,
+      67.7
+     ],
+     "ppv": 11.1,
+     "npv": 97.2,
+     "f1": 0.195,
+     "fpr": 49.5,
+     "fnr": 19.4,
+     "auroc": 0.71,
+     "aurocCI": [
+      0.685,
+      0.733
+     ],
+     "auprc": 0.138,
+     "prev": 7.1,
+     "key": "Consolidation",
+     "label": "Consolidation",
+     "photo": {
+      "sens": 82.3,
+      "fpr": 51.6,
+      "bal": 65.3,
+      "auroc": 0.704
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 289,
+     "neg": 4490,
+     "sens": 57.4,
+     "sensCI": [
+      51.7,
+      63.0
+     ],
+     "spec": 64.9,
+     "specCI": [
+      63.5,
+      66.3
+     ],
+     "bal": 61.2,
+     "balCI": [
+      58.3,
+      64.2
+     ],
+     "ppv": 3.5,
+     "npv": 98.6,
+     "f1": 0.066,
+     "fpr": 35.1,
+     "fnr": 42.6,
+     "auroc": 0.649,
+     "aurocCI": [
+      0.619,
+      0.682
+     ],
+     "auprc": 0.102,
+     "prev": 2.2,
+     "key": "Pneumonia",
+     "label": "Pneumonia",
+     "photo": {
+      "sens": 54.3,
+      "fpr": 37.7,
+      "bal": 58.3,
+      "auroc": 0.624
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 618,
+     "neg": 4161,
+     "sens": 65.7,
+     "sensCI": [
+      61.9,
+      69.3
+     ],
+     "spec": 64.3,
+     "specCI": [
+      62.8,
+      65.7
+     ],
+     "bal": 65.0,
+     "balCI": [
+      62.8,
+      66.9
+     ],
+     "ppv": 21.3,
+     "npv": 92.7,
+     "f1": 0.321,
+     "fpr": 35.7,
+     "fnr": 34.3,
+     "auroc": 0.704,
+     "aurocCI": [
+      0.679,
+      0.723
+     ],
+     "auprc": 0.262,
+     "prev": 12.8,
+     "key": "Atelectasis",
+     "label": "Collapse (atelectasis)",
+     "photo": {
+      "sens": 63.1,
+      "fpr": 34.3,
+      "bal": 64.4,
+      "auroc": 0.694
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 366,
+     "neg": 4413,
+     "sens": 69.7,
+     "sensCI": [
+      64.8,
+      74.2
+     ],
+     "spec": 60.1,
+     "specCI": [
+      58.7,
+      61.6
+     ],
+     "bal": 64.9,
+     "balCI": [
+      62.7,
+      67.4
+     ],
+     "ppv": 11.4,
+     "npv": 96.4,
+     "f1": 0.195,
+     "fpr": 39.9,
+     "fnr": 30.3,
+     "auroc": 0.705,
+     "aurocCI": [
+      0.682,
+      0.733
+     ],
+     "auprc": 0.17,
+     "prev": 6.8,
+     "key": "Mass",
+     "label": "Mass",
+     "photo": {
+      "sens": 70.5,
+      "fpr": 40.1,
+      "bal": 65.2,
+      "auroc": 0.689
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 344,
+     "neg": 4435,
+     "sens": 33.1,
+     "sensCI": [
+      28.4,
+      38.3
+     ],
+     "spec": 80.6,
+     "specCI": [
+      79.4,
+      81.7
+     ],
+     "bal": 56.9,
+     "balCI": [
+      54.3,
+      59.4
+     ],
+     "ppv": 10.3,
+     "npv": 94.7,
+     "f1": 0.158,
+     "fpr": 19.4,
+     "fnr": 66.9,
+     "auroc": 0.651,
+     "aurocCI": [
+      0.624,
+      0.678
+     ],
+     "auprc": 0.124,
+     "prev": 6.3,
+     "key": "Nodule",
+     "label": "Nodule",
+     "photo": {
+      "sens": 28.8,
+      "fpr": 15.3,
+      "bal": 56.8,
+      "auroc": 0.628
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 297,
+     "neg": 4482,
+     "sens": 65.0,
+     "sensCI": [
+      59.4,
+      70.2
+     ],
+     "spec": 61.9,
+     "specCI": [
+      60.5,
+      63.3
+     ],
+     "bal": 63.4,
+     "balCI": [
+      60.7,
+      66.2
+     ],
+     "ppv": 7.1,
+     "npv": 97.5,
+     "f1": 0.128,
+     "fpr": 38.1,
+     "fnr": 35.0,
+     "auroc": 0.686,
+     "aurocCI": [
+      0.659,
+      0.713
+     ],
+     "auprc": 0.122,
+     "prev": 4.3,
+     "key": "Emphysema",
+     "label": "Emphysema",
+     "photo": {
+      "sens": 61.6,
+      "fpr": 36.0,
+      "bal": 62.8,
+      "auroc": 0.658
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 299,
+     "neg": 4480,
+     "sens": 59.2,
+     "sensCI": [
+      53.5,
+      64.6
+     ],
+     "spec": 74.2,
+     "specCI": [
+      72.9,
+      75.5
+     ],
+     "bal": 66.7,
+     "balCI": [
+      63.8,
+      69.5
+     ],
+     "ppv": 3.8,
+     "npv": 99.1,
+     "f1": 0.072,
+     "fpr": 25.8,
+     "fnr": 40.8,
+     "auroc": 0.727,
+     "aurocCI": [
+      0.703,
+      0.752
+     ],
+     "auprc": 0.131,
+     "prev": 1.7,
+     "key": "Fibrosis",
+     "label": "Fibrosis",
+     "photo": {
+      "sens": 62.2,
+      "fpr": 32.4,
+      "bal": 64.9,
+      "auroc": 0.698
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    },
+    {
+     "pos": 295,
+     "neg": 4484,
+     "sens": 71.2,
+     "sensCI": [
+      65.8,
+      76.1
+     ],
+     "spec": 60.4,
+     "specCI": [
+      59.0,
+      61.8
+     ],
+     "bal": 65.8,
+     "balCI": [
+      62.8,
+      68.3
+     ],
+     "ppv": 7.8,
+     "npv": 97.8,
+     "f1": 0.14,
+     "fpr": 39.6,
+     "fnr": 28.8,
+     "auroc": 0.712,
+     "aurocCI": [
+      0.683,
+      0.739
+     ],
+     "auprc": 0.124,
+     "prev": 4.5,
+     "key": "Pleural_Thickening",
+     "label": "Pleural Thickening",
+     "photo": {
+      "sens": 70.8,
+      "fpr": 39.7,
+      "bal": 65.6,
+      "auroc": 0.704
+     },
+     "status": "off",
+     "why": "Balanced accuracy below 75% or AUROC below 0.80."
+    }
+   ],
+   "foot": "* Predictive values and F1 use how common each finding was in the whole source set. They will differ in your patients."
+  }
+ ],
+ "tables": [
+  {
+   "title": "ECG intervals measured from the photo",
+   "intro": [
+    "Compared with the ECG machine’s own measurements (GE 12SL, published in PTB-XL+). Half the results were closer than the middle value, and 9 in 10 were closer than the last one."
+   ],
+   "head": [
+    "Measure",
+    "ECGs",
+    "Typical error",
+    "9 in 10 within",
+    "Average shift"
+   ],
+   "rows": [
+    [
+     "PR",
+     719,
+     "8 ms",
+     "24 ms",
+     "-2 ms"
+    ],
+    [
+     "QRS",
+     868,
+     "7 ms",
+     "19 ms",
+     "+1 ms"
+    ],
+    [
+     "QT",
+     868,
+     "11 ms",
+     "35 ms",
+     "-1 ms"
+    ],
+    [
+     "Axis",
+     868,
+     "5°",
+     "18°",
+     "+1°"
+    ]
+   ]
+  },
+  {
+   "title": "Reading the printed numbers",
+   "intro": [
+    "Checked privately on 15 real printouts from May Pen, 105 numbers in all. None are stored in the project."
+   ],
+   "head": [
+    "Result",
+    "Numbers"
+   ],
+   "rows": [
+    [
+     "Read correctly and ticked",
+     "90"
+    ],
+    [
+     "Read correctly, left for you to check",
+     "6"
+    ],
+    [
+     "Read wrongly, left unticked",
+     "2"
+    ],
+    [
+     "Not read",
+     "7"
+    ],
+    [
+     "Read wrongly and ticked",
+     "0"
+    ]
+   ]
+  }
+ ],
+ "notTested": [
+  "Any patient in Jamaica, and real phone photos against a cardiologist’s or radiologist’s answer.",
+  "Acute STEMI, ventricular tachycardia, ventricular fibrillation, Wellens, De Winter, Sgarbossa, Brugada, potassium changes, pericarditis and right heart strain. The app does not detect these.",
+  "Children.",
+  "Abdomen, cervical spine, lumbar spine and skull films. They have checklists only.",
+  "Tubes and lines, free air, rib fractures and a wide mediastinum on chest films."
+ ]
+}

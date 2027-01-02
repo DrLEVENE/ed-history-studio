@@ -47,7 +47,9 @@
     preview(); $('xr-second').open = $('xr-first').open = false;
   }
   ['input', 'change'].forEach(t => host.addEventListener(t, preview));
-  window.edXrayLines = () => [1, 2].map(line).filter(Boolean);
+  // Short reference used by the reading section: "no. 4521".
+  window.edXrayHead = n => { const no = bare(val('xr' + n + '-no')).replace(/^(?:x-?ray\s*)?(?:no\.?|number|#)\s*/i, ''); return no ? 'no. ' + no : ''; };
+  window.edXrayLines = () => [1, 2].map(line).filter(Boolean).concat(window.edXrRead ? window.edXrRead.lines() : []);
   window.edXrayClear = clear;
   clear();
 })();

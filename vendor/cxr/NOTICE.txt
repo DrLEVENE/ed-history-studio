@@ -1,0 +1,4 @@
+chest-v1.onnx: DenseNet-121 from torchxrayvision (Cohen JP, Viviano JD, Bertin P, et al. TorchXRayVision: a library of chest X-ray datasets and models. MIDL 2022), Apache License 2.0, https://github.com/mlmed/torchxrayvision. The starting weights ("pc") were trained by its authors on PadChest (Bustos A, et al. 2020). PadChest has its own research use terms: check them with the hospital before use beyond evaluation.
+Changed for ED History Studio: the last block and output layer were retrained on NIH ChestX-ray14 training patients, and weights are stored as 16-bit numbers.
+NIH ChestX-ray14: provided by the NIH Clinical Center, https://nihcc.app.box.com/v/ChestXray-NIHCC. Wang X, Peng Y, Lu L, Lu Z, Bagheri M, Summers RM. ChestX-ray8. CVPR 2017.
+tests/fixtures/cxr-nih-cardiomegaly.jpg: de-identified film from the same NIH set.

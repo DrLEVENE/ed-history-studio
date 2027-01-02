@@ -1,3 +1,19 @@
+## Version 85 · 1 January 2027
+- ECG reader, second version. A larger network, trained on PTB-XL and on 43,868 patients of the Chapman-Shaoxing-Ningbo set, then taught on photos read by the app's own code. Split by patient; results are from people never used in training, through simulated photos.
+  - 20 patterns are switched on. Caught / wrongly flagged: Atrial fibrillation or flutter 95.3% / 5.3%; Atrial flutter on its own 91.1% / 8.4%; SVT 90.4% / 9.5%; Paced rhythm 82.9% / 1.5%; First-degree AV block 89.8% / 7.5%; LBBB 94.2% / 1.5%; RBBB 97.7% / 1.8%; Left anterior fascicular block 90.6% / 5.2%; Ventricular ectopics 91.3% / 5.9%; Atrial ectopics 93.2% / 9.7%; LVH 84.1% / 11.6%; Anterior infarct pattern 89.2% / 17.5%; Inferior infarct pattern 74.1% / 14.2%; Ischaemic ST/T changes 88.4% / 21.6%; Subendocardial injury 93.5% / 11.2%; ST elevation (labelled) 80.3% / 16.2%; ST depression (labelled) 90.6% / 10.1%; T wave inversion 94.9% / 8.4%; Early repolarisation 84.4% / 6.6%; Low voltage QRS 78.6% / 6.7%.
+  - Of 218 ECGs labelled normal, 33.9% got at least one flag and 7.8% got a strong one.
+  - Switched off, because there were too few test cases or the 80% balanced accuracy target was missed: junctional rhythm, high-grade AV block, left posterior fascicular block, WPW, RVH, lateral, posterior and "any" infarct pattern.
+  - New: PR, QRS, QT and axis estimated from the tracing (typical error against the machine 8, 7 and 11 ms and 5°); on 14 real printouts the typical difference was 9, 5 and 14 ms and 5°.
+  - The paper scale is checked from the calibration pulse and the printed rate. If it cannot be, the app asks before measuring anything.
+  - Zoom, pan, layers, callipers, comparison with a previous ECG, PDF and pasted screenshots, a 16-part preliminary report, and Accept, Reject, then Add to the note. Printed, app and clinician values are kept in separate columns.
+  - "Patterns to look for yourself": Wellens, De Winter, Sgarbossa and seven others with their criteria. The app does not detect these.
+- Read an X-ray: chest, abdomen, cervical spine, lumbar spine and skull, each with views, film quality, a normal / abnormal checklist, impression and limits. Several views, a previous film, DICOM (uncompressed), PDF and photos. Anything left blank is written as not assessed, never as normal.
+- Chest film, heart size only, adults, PA view: 89.2% of large hearts caught, 17.9% wrongly flagged, tested on the official NIH test patients. Pneumothorax, effusion, oedema, consolidation and seven others were tested and failed, so they stay off.
+- New pages: validation.html (every measured result, with confidence intervals) and review.html (a tally of you, the app and the final answer; no names, pictures or free text).
+- Networks now have their own cache, so an app update no longer downloads them again. First use: about 20 MB for ECG and 14 MB for the chest.
+- Nothing here has been tested on patients in Jamaica. Audit, data licences, retraining, roll back and deployment: docs/PICTURE-READERS.md. Notebook: tools/colab/retrain.ipynb.
+- Tests: 230 checks.
+
 ## Version 84 · 1 January 2027
 - Second look at the ECG tracing (experimental). "Read an ECG photo" now also follows the tracing itself, on the device:
   - a small network separates the pen trace from the grid, print and shadows; the trace is turned into 12 leads plus the rhythm strip and drawn on your photo for checking

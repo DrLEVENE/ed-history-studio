@@ -692,6 +692,9 @@
     msg.textContent = ''; fromImage(png);
   }
 
+  // One page of a PDF as a picture, for the ECG and X-ray readers.
+  async function pdfPage(blob) { const doc = await (await loadPdf()).getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise, pg = await doc.getPage(1), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(4, 2200 / Math.max(v0.width, v0.height)) }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise; return c; }
+
   $('labs-btn').onclick = () => { msg.textContent = ''; file.click(); };
   // Copied into memory straight away: a picked phone photo can stop being readable while the area is chosen.
   file.onchange = async () => {
@@ -703,7 +706,7 @@
   $('labs-textbtn').onclick = () => { const t = $('labs-text').value; if (t.trim()) { fromText(t); $('labs-text').value = ''; } };
 
   window.edLabLines = lines;
-  window.edLabs = { parse, get, kept, flagOf, fromText, fromPdf, pdfRows, interpret, calculations };
+  window.edLabs = { pdfPage, isPdf, parse, get, kept, flagOf, fromText, fromPdf, pdfRows, interpret, calculations };
   window.edLabs.dump = () => JSON.stringify({ k: kept, i: interpOn });
   window.edLabs.load = j => { const d = JSON.parse(j); for (const k in kept) delete kept[k]; Object.assign(kept, d.k || {}); interpOn = d.i !== false; renderKept(); };
   // Sex affects anaemia thresholds: refresh the list when it changes.

@@ -65,7 +65,8 @@
   // Calibration pulse near the left end: a stroke that rises 10 mm and falls again. Recording starts at its falling edge.
   function pulse(tr, P, w, h, a, mm) { const tall = []; for (let x = Math.max(0, Math.round(a - 9 * mm)); x < a + 9 * mm; x++) { const b = tr.base[x]; let t = 0, n = 0; for (let y = Math.round(b - 10.5 * mm); y < b - 1.5 * mm; y++) { n++; if (y >= 0 && (P[y * w + x] > 90 || P[y * w + x - 1] > 90 || P[y * w + x + 1] > 90 || P[y * w + x - 3] > 90 || P[y * w + x + 3] > 90)) t++; } tall.push(t / n > 0.62); }
     const ed = []; for (let i = 0, s = -1; i <= tall.length; i++) { if (tall[i] && s < 0) s = i; if (!tall[i] && s >= 0) { ed.push((s + i - 1) / 2 + Math.max(0, Math.round(a - 9 * mm))); s = -1; } }
-    for (let i = ed.length - 1; i > 0; i--) { const g = (ed[i] - ed[i - 1]) / mm; if (g > 1.6 && g < 6.2) return { x: ed[i], wide: g }; } return null; }
+    for (let i = ed.length - 1; i > 0; i--) { const g = (ed[i] - ed[i - 1]) / mm; if (g > 1.6 && g < 6.2) { // How tall: follow the ink straight up each side of the pulse until it stops.
+      const t = []; for (const e of [ed[i - 1], ed[i]]) { let best = 0; for (let x = Math.round(e - 4); x <= e + 4; x++) { const b = tr.base[x]; let top = 0, gap = 0; for (let y = Math.round(b - 1.5 * mm); y > Math.max(0, b - 24 * mm) && gap < 1.2 * mm; y--) { let k = 0; for (let u = -2; u <= 2; u++) if (P[y * w + x + u] > 90) k = 1; if (k) { top = b - y; gap = 0; } else gap++; } best = Math.max(best, top / mm); } t.push(best); } t.sort((a, b) => a - b); return { x: ed[i], wide: g, tall: t[0] }; } } return null; }
   // Row ends lie on straight lines down the page: replace a row that disagrees with the others.
   function line4(v, tol) { let best = null; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) { const s = (v[j] - v[i]) / (j - i), f = k => v[i] + s * (k - i), e = [0, 1, 2, 3].map(k => Math.abs(v[k] - f(k))), n = e.filter(t => t < tol).length, q = n * 1000 - e.filter(t => t < tol).reduce((a, b) => a + b, 0); if (!best || q > best.q) best = { q, n, f, e }; } return v.map((x, k) => best.e[k] < tol ? x : best.f(k)); }
 
@@ -77,9 +78,9 @@
     const rows = T.map((t, i) => { const x0 = st[i], x1 = b[i], mm = (x1 - x0) / 250, n = 10 * HZ, sig = new Float32Array(n), ok = new Uint8Array(n);
       for (let k = 0; k < n; k++) { const xa = x0 + (x1 - x0) * k / n, xb = x0 + (x1 - x0) * (k + 1) / n; let m = 0, far = 0, s = 0; for (let x = Math.max(0, Math.floor(xa)); x < Math.min(w, Math.max(xb, Math.floor(xa) + 1)); x++) { const y = t.y[x]; if (y === y) { const d = t.base[x] - y; s += d; m++; if (Math.abs(d) > Math.abs(far)) far = d; } } if (m) { sig[k] = (Math.abs(far) > 2.5 * mm ? far : s / m) / (10 * mm); ok[k] = 1; } }
       let last = -1; for (let k = 0; k < n; k++) if (ok[k]) { if (last >= 0) for (let j = last + 1; j < k; j++) sig[j] = sig[last] + (sig[k] - sig[last]) * (j - last) / (k - last); else for (let j = 0; j < k; j++) sig[j] = sig[k]; last = k; } if (last >= 0) for (let j = last + 1; j < n; j++) sig[j] = sig[last];
-      return { sig, x0, x1, mm, cover: ok.reduce((p, c) => p + c, 0) / n, tr: t }; });
+      return { sig, x0, x1, mm, cover: ok.reduce((p, c) => p + c, 0) / n, ok, tr: t }; });
     const leads = {}; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) leads[LAYOUT[r][c]] = rows[r].sig.slice(c * 250, c * 250 + 250);
-    return { rows, leads, rhythm: rows[3].sig, score: B.s, gap: B.gap, pulses: np, cover: rows.map(r => r.cover) };
+    return { rows, leads, rhythm: rows[3].sig, score: B.s, gap: B.gap, pulses: np, pulseMm: median(pu.filter(Boolean).map(p => p.tall)), cover: rows.map(r => r.cover) };
   }
 
   // Beats in the 10 s strips: short steep deflections, pooled over all four rows, so a small QRS in one lead is not missed

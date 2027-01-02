@@ -1,0 +1,27 @@
+{
+ "version": "1",
+ "file": "chest-v1.onnx",
+ "names": [
+  "Atelectasis",
+  "Cardiomegaly",
+  "Effusion",
+  "Infiltration",
+  "Mass",
+  "Nodule",
+  "Pneumonia",
+  "Pneumothorax",
+  "Consolidation",
+  "Edema",
+  "Emphysema",
+  "Fibrosis",
+  "Pleural_Thickening",
+  "Hernia"
+ ],
+ "cut": {
+  "Cardiomegaly": [
+   0.1567,
+   0.4369
+  ]
+ },
+ "notChecked": "a pneumothorax, effusion, consolidation, oedema, fractures, free air or tubes"
+}
